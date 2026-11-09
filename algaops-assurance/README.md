@@ -7,6 +7,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Status: Proof of Concept](https://img.shields.io/badge/Status-Initial%20Core%20PoC-orange.svg)](#disclaimer--limitations)
 
+> **Scope of this document.** It describes the original v1 core: the CSV command line and the two features below. The core is now at v2 (operating modes, cross-sensor checks, fixed-limit, z-score and Mahalanobis methods, TOML policy, Ascon-Hash256 audit chain). The gateway, firmware, dashboard and overall status are described in the [repository README](../README.md).
+
 ---
 
 ## 1. Project Overview & Motivation
@@ -32,7 +34,7 @@ This repository implements the standalone, portable C11 computational core:
 | **Feature A** | **TrustGuard** | Validates measurement records (missing packets, duplicate/out-of-order sequence IDs, non-monotonic timestamps, out-of-range values, stuck sensors, non-finite values) and outputs a trust score (0–100), integrity bitmask flags, and trusted/untrusted decision. |
 | **Feature B** | **Trust-Gated Equipment Health** | Computes baseline statistics ($\mu$, $\sigma$) from normal operation data, calculates Z-score deviations for vibration and temperature, enforces zero-variance numerical safety, and blocks equipment diagnosis when sensor data is untrusted. |
 
-*Note: Live ESP32/ADXL345 drivers, MQTT telemetry, cloud dashboards, and automated pump actuation are intentionally out of scope for this core software PoC.*
+*Note: this directory holds the C core only. The ESP32 firmware, MQTT ingest and local dashboard live elsewhere in this repository. Automated pump actuation is out of scope everywhere.*
 
 ---
 
@@ -82,7 +84,7 @@ algaops-assurance/
 │   ├── csv_reader.h              # Internal CSV reader header
 │   ├── trustguard.c              # Feature A: TrustGuard validator implementation
 │   └── equipment_health.c        # Feature B: Equipment Health evaluator implementation
-├── tests/                        # Comprehensive automated test suites (24 tests)
+├── tests/                        # CTest suites (the three original v1 suites are listed here)
 │   ├── test_trustguard.c         # Unit tests for Feature A (10 tests)
 │   ├── test_equipment_health.c   # Unit tests for Feature B (8 tests)
 │   └── test_integration.c        # End-to-end integration tests (6 tests)
@@ -127,7 +129,7 @@ cmake -G "MinGW Makefiles" ..
 cmake --build .
 ```
 
-The build produces the main CLI executable `algaops` (`algaops.exe` on Windows) and three test executables in the `build/` directory.
+The build produces the main CLI executable `algaops` (`algaops.exe` on Windows) and one test executable per CTest suite in the `build/` directory.
 
 ---
 
@@ -253,7 +255,7 @@ Summary:
 
 ## 10. Automated Testing
 
-The project includes 24 automated unit and integration tests.
+CTest runs 13 test suites and 3 CLI checks. The three suites listed below are the original v1 suites (24 tests).
 
 ### Running with CTest
 ```bash
@@ -275,7 +277,7 @@ ctest --output-on-failure
 1. **Proof of Concept:** This codebase is an initial software core proof-of-concept developed for demonstration and algorithmic validation. It has **not** been validated in long-duration industrial trials on a live microalgae production facility.
 2. **Synthetic Datasets:** All datasets provided in `data/` are synthetically and deterministically generated. They do **not** represent field measurements from PT Algatek or any industrial photobioreactor.
 3. **Advisory System:** AlgaOps Assurance generates operational inspection warnings for maintenance personnel. It is **not** a safety-critical automatic shutdown controller and must not be used as the sole protection mechanism for critical machinery.
-4. **Future Extensions:** Live physical sensor acquisition (ADXL345 I2C/SPI, DS18B20 1-Wire), ESP32 FreeRTOS tasks, MQTT edge gateways, and tamper-evident audit logging are planned architectural extensions and are not included in this core computational release.
+4. **Hardware Status:** ESP32 firmware, the MQTT gateway and tamper-evident audit logging now exist in this repository, but none of them has been run on physical sensors, an ESP32 or a Raspberry Pi.
 
 ---
 

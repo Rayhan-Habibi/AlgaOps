@@ -14,7 +14,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 *Program Pendanaan Hackathon DeepTech 2026 — Universitas Padjadjaran & Kementerian Pendidikan Tinggi, Sains, dan Teknologi*  
-*Mitra Riset: PT. Algatek Karbon Nusantara*
+*Calon mitra validasi: PT. Algatek Karbon Nusantara (akses belum dikonfirmasi)*
 
 </div>
 
@@ -22,15 +22,15 @@
 
 ## 📌 Executive Summary
 
-Dalam budidaya mikroalga menggunakan **Photobioreactor (PBR)**, kontinuitas operasional peralatan bantu—terutama pompa sirkulasi kultur dan blower aerasi—sangat kritikal. Kegagalan mekanis mendadak pada unit-unit ini memicu pengendapan biomassa, thermal shock, dan kematian kultur massal (*culture crash*) yang dapat menimbulkan kerugian finansial hingga puluhan juta rupiah.
+Dalam budidaya mikroalga menggunakan **Photobioreactor (PBR)**, sirkulasi kultur dan aerasi bergantung pada pompa dan blower, sedangkan keputusan operasi bergantung pada data sensor. Sensor yang macet atau paket yang hilang dapat membuat data tampak normal padahal menyesatkan, sementara penurunan kondisi pompa baru terlihat dari pola getaran, temperatur, dan arus.
 
-Sistem monitoring prediktif IoT konvensional seringkali gagal di lingkungan PBR yang lembap, bersuhu fluktuatif, dan berinterferensi listrik tinggi karena **tidak mampu membedakan anomali sensor (data palsu, macet, atau noise) dengan kerusakan mekanis riil**. Kerusakan koneksi kabel atau sensor drift kerap disalahartikan sebagai kerusakan bearing mesin, memicu alarm palsu yang merusak kepercayaan operator.
+Pemantauan PBR yang ada berfokus pada parameter proses, sedangkan monitor pompa komersial berfokus pada ambang getaran. Dalam penelusuran tim, belum ditemukan modul yang menggabungkan keduanya dengan integritas data sebagai syarat alarm. Hipotesis yang diuji AlgaOps: membedakan **sensor bermasalah** dari **pompa bermasalah** dapat mengurangi alarm palsu dan pemeriksaan aset yang keliru.
 
 **AlgaOps Assurance** menghadirkan paradigma **Trust-Gated Diagnostics**:
-1. **TrustGuard (Feature A):** Melakukan verifikasi integritas data sensor secara real-time pada edge (validasi packet loss, deduplikasi urutan, deteksi non-monotonic timestamp, sensor macet/*stuck*, drift, dan nilai di luar batas fisis).
-2. **Trust-Gated Equipment Health (Feature B):** Mengevaluasi kesehatan peralatan bantu mekanik berbasis deviasi statistik (Z-score dan regularized Mahalanobis distance) terhadap *baseline* operasi normal multi-mode (`OFF`, `STARTUP`, `STEADY`).
-3. **The Trust Gate Invariant:** Jika integritas data diragukan (`is_trusted == false`), evaluasi kesehatan mesin **wajib diblokir (suppressed)** dan sistem mengeluarkan peringatan `CHECK_SENSOR`. Diagnosis `CHECK_EQUIPMENT` hanya diperbolehkan jika data sensor terbukti 100% valid dan terpercaya.
-4. **Tamper-Evident Evidence Chain:** Setiap jendela telemetri, keputusan diagnostik, dan transisi status dicatat dalam hash chain kriptografis berbasis standar lightweight cryptography **Ascon-Hash256** untuk auditabilitas forensik.
+1. **TrustGuard (Feature A):** Memverifikasi integritas data sensor pada edge: paket hilang, terlambat, duplikat, urutan dan timestamp tidak wajar, sensor macet, lonjakan suhu, nilai di luar rentang, serta hasil self-test saat boot. Konsistensi getaran dan arus diperiksa bila sensor CT terpasang.
+2. **Trust-Gated Equipment Health (Feature B):** Mengevaluasi peralatan dengan ambang tetap dan deviasi terhadap *baseline* per kondisi operasi (`OFF`, `STARTUP`, `STEADY`). Z-score menjadi metode default pada `STEADY`; regularized Mahalanobis tersedia sebagai pembanding.
+3. **The Trust Gate Invariant:** Jika integritas data diragukan (`is_trusted == false`), evaluasi kesehatan mesin **wajib diblokir (suppressed)** dan sistem mengeluarkan peringatan `CHECK_SENSOR`. Peringatan `CHECK_EQUIPMENT` hanya muncul pada jendela yang lolos pemeriksaan TrustGuard.
+4. **Tamper-Evident Evidence Chain:** Setiap jendela telemetri, keputusan diagnostik, dan transisi status dicatat dalam hash chain **Ascon-Hash256** yang bersifat *tamper-evident*, bukan *tamper-proof*: perubahan data dapat terdeteksi, tetapi penulisan ulang total hanya terungkap oleh checkpoint yang disimpan di luar perangkat.
 
 ---
 
@@ -82,7 +82,7 @@ AlgaOps Assurance dibangun dengan arsitektur modular yang memisahkan akusisi sen
 │  - Ascon-Hash256 tamper-evident audit chain            │
 │  - FastAPI REST / Server-Sent Events (SSE) Bus         │
 └────────────────┬───────────────────────────────────────┘
-                 │ ctypes ABI binding (zero-copy)
+                 │ ctypes (offset struct diperiksa saat dimuat)
                  ▼
 ┌────────────────────────────────────────────────────────┐
 │  C11 Assurance Core Engine (algaops-assurance/)        │
@@ -95,7 +95,7 @@ AlgaOps Assurance dibangun dengan arsitektur modular yang memisahkan akusisi sen
 ┌────────────────────────────────────────────────────────┐
 │  Operator Dashboard (dashboard/)                       │
 │  - Vite + TypeScript responsive web monitoring UI      │
-│  - Live gauges, vibration spectrum, & alert management │
+│  - Status node, tren, TrustScore, & manajemen alert    │
 │  - Offline scenario replay & evidence package export   │
 └────────────────────────────────────────────────────────┘
 ```
@@ -104,10 +104,10 @@ AlgaOps Assurance dibangun dengan arsitektur modular yang memisahkan akusisi sen
 
 | Status | Makna Operasional | Tindakan Operator |
 | :--- | :--- | :--- |
-| `NORMAL` | Data sensor valid dan vibrasi/suhu berada dalam batas baseline normal. | Tidak ada tindakan (kondisi aman). |
-| `CHECK_SENSOR` | Integritas data terganggu (packet loss, freeze, noise fisis, timeout). Evaluasi mesin diblokir. | Periksa kabel sensor, mounting accelerometer, atau jaringan node. |
-| `CHECK_EQUIPMENT` | Data terpercaya, tetapi vibrasi atau suhu melonjak signifikan ($Z > 3.0$). | Jadwalkan inspeksi mekanis/bearing pompa sebelum terjadi kegagalan fatal. |
-| `NOT_EVALUATED` | Mode transisi (`OFF` atau awal `STARTUP`) di mana baseline belum berlaku penuh. | Tunggu peralatan mencapai status steady-state. |
+| `NORMAL` | Data lolos TrustGuard dan tidak ada penyimpangan pada metode yang dievaluasi. | Tidak ada tindakan. |
+| `CHECK_SENSOR` | Integritas data terganggu (sensor macet, nilai tidak wajar, data terlambat, aliran berhenti, atau kelengkapan rendah). Evaluasi mesin diblokir. | Periksa kabel sensor, mounting accelerometer, atau jaringan node. |
+| `CHECK_EQUIPMENT` | Data lolos TrustGuard, tetapi getaran atau arus menyimpang dari baseline ($Z > 3.0$ pada `STEADY`), atau getaran/suhu melewati batas tetap. | Periksa pompa atau blower. Ini peringatan untuk diperiksa, bukan diagnosis pasti. |
+| `NOT_EVALUATED` | Data lolos TrustGuard, tetapi kesehatan belum dapat dinilai: baseline belum tersedia, atau getaran dan arus belum sepakat saat transien. | Tangkap baseline, atau tunggu sampai kondisi stabil. |
 
 ---
 
@@ -148,8 +148,8 @@ AlgaOps/
 │       └── main/                      # FreeRTOS tasks, edge feature extraction, MQTT client
 │
 ├── hardware/                          # HARDWARE SPECIFICATIONS
-│   ├── bom.csv                        # Bill of Materials lengkap dengan estimasi biaya komponen
-│   └── esp32-pinout.csv               # Tabel mapping pinout sensor, ADC, dan bus I2C/SPI
+│   ├── bom.csv                        # Daftar komponen (harga belum dicantumkan)
+│   └── esp32-pinout.csv               # Tabel pinout sensor: I2C, 1-Wire, dan ADC
 │
 ├── simulator/                         # DETERMINISTIC SENSOR SIMULATOR
 │   ├── algaops_sim/                   # Generator sinyal fisik, injeksi fault, & publisher MQTT
@@ -187,7 +187,7 @@ AlgaOps/
 
 ### 1. One-Click Demonstration (Simulasi Lengkap)
 
-Demonstrasi lokal menjalankan broker MQTT embedded, gateway pipeline dengan C11 engine, simulator 3 pompa PBR (pompa normal, pompa sensor macet, pompa degradasi bearing), serta dashboard web interaktif:
+Demonstrasi lokal menjalankan broker MQTT embedded, gateway pipeline dengan C11 engine, simulator 3 pompa dengan data sintetis (pompa normal, akselerometer macet, getaran naik), serta dashboard web interaktif:
 
 **Windows (PowerShell):**
 ```powershell
@@ -217,7 +217,7 @@ mkdir build && cd build
 cmake ..
 cmake --build .
 
-# Menjalankan 24 unit & integration test inti C11
+# Menjalankan seluruh test CTest inti C11
 ctest --output-on-failure
 
 # Evaluasi skenario anomali mekanik terhadap baseline normal
@@ -231,7 +231,7 @@ ctest --output-on-failure
 Paket bukti diagnostik (*evidence bundle*) yang diekspor oleh gateway dapat diverifikasi secara independen untuk memastikan log audit belum dimanipulasi:
 
 ```bash
-python -I tools/verify_evidence.py out/evidence_bundle/
+python -I tools/verify_evidence.py algaops-evidence-<gateway>-<waktu>.zip
 ```
 
 ---
@@ -242,6 +242,44 @@ python -I tools/verify_evidence.py out/evidence_bundle/
 2. **Single Decision Authority:** Seluruh kalkulasi keputusan diagnostik dipusatkan pada engine C11 (`algaops-assurance/`) yang dipanggil oleh gateway melalui ctypes dengan verifikasi ABI offset struct yang ketat. Logika keputusan tidak pernah diduplikasi di layer Python maupun TypeScript.
 3. **Single Writer Database Lock:** Database SQLite WAL pada gateway dilindungi oleh mekanisme mutual-exclusion OS lockfile (`<database>.writer.lock`), menjamin integritas rantai audit kriptografis dari konkurensi ganda.
 4. **Data Sintetis & Transparansi Pengujian:** Seluruh dataset demonstrasi pada repositori ini dilabeli secara eksplisit sebagai data sintetis deterministik untuk validasi rekayasa sebelum pengujian lapangan industri.
+
+---
+
+## 📊 Status Bukti & Batasan
+
+Posisi saat ini: **TKT 2**. Belum ada hasil dari sensor, ESP32, Raspberry Pi, pompa, atau PBR nyata.
+
+| Tingkat bukti | Status |
+| :--- | :--- |
+| Perangkat lunak di PC | Inti C, gateway, simulator, dan dashboard memiliki pengujian otomatis |
+| Simulasi | Skenario sintetis deterministik buatan tim |
+| Firmware ESP32 | Berhasil dibangun dengan ESP-IDF 5.3.2, **belum pernah di-flash atau dijalankan di perangkat** |
+| Raspberry Pi | Skrip deployment tersedia, **belum pernah dijalankan di perangkat** |
+| Rig pompa dan PBR | **Belum dilakukan**; akses Algatek belum dikonfirmasi |
+
+### Hasil evaluasi sintetis
+
+Hasil `algaops-gateway evaluate --full` pada 19 skenario buatan tim. Angka ini menggambarkan perilaku logika pada skenario tersebut, **bukan kinerja lapangan**.
+
+| Ukuran | Hasil |
+| :--- | :--- |
+| Episode gangguan sensor/transmisi terdeteksi dalam batas latensi | 31 dari 31 |
+| Recall per jendela, tanpa mengecualikan masa tunggu detektor | 30,2% (1.005 jendela terlewat, 997 di antaranya menunggu detektor suhu macet) |
+| `CHECK_EQUIPMENT` pada gangguan sensor/transmisi | 0 |
+| 8 jam data normal | 0 alert, 40 jendela `CHECK_EQUIPMENT` tunggal |
+| Gangguan peralatan per jendela | Presisi 0,838, recall 0,715 |
+
+### Batasan yang perlu diketahui
+
+- **Tanpa sensor arus (CT), tidak ada pemeriksaan silang.** CT bersifat opsional dan nonaktif secara default. Akselerometer yang terlepas dapat terbaca sebagai pompa mati dengan status `NORMAL`.
+- **Kesalahan kalibrasi sensor** tidak dapat dibedakan dari perubahan kondisi peralatan.
+- **Fitur spektral** tersedia di inti C, tetapi belum dikirim firmware dan belum memengaruhi keputusan.
+- **Self-test ADXL345** hanya berjalan saat boot, belum terjadwal.
+- **Sensor macet** terdeteksi hanya jika nilainya berulang persis; suhu macet butuh sekitar 21 menit.
+- **Spike** ditandai untuk suhu. Lonjakan getaran tunggal yang masih dalam rentang sensor tidak ditandai sebagai gangguan sensor.
+- **Paket hilang** dicatat, tetapi jendela berikutnya dapat tetap `NORMAL`.
+- Ambang bersifat awal dan perlu disesuaikan dengan baseline aset nyata. Lihat [protokol validasi](docs/validation-protocol.md).
+- AlgaOps memberi peringatan untuk diperiksa teknisi. Ia bukan diagnosis pasti, sistem keselamatan, atau kendali otomatis, dan tidak mengklaim penghematan energi atau tangkapan CO₂.
 
 ---
 
