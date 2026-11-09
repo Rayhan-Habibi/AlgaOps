@@ -253,6 +253,7 @@ Posisi saat ini: **TKT 2**. Belum ada hasil dari sensor, ESP32, Raspberry Pi, po
 | :--- | :--- |
 | Perangkat lunak di PC | Inti C, gateway, simulator, dan dashboard memiliki pengujian otomatis |
 | Simulasi | Skenario sintetis deterministik buatan tim |
+| Latensi tampilan | p95 455 ms di PC pada 1.016 paket sintetis lewat MQTT, SQLite, dan browser; **belum diukur di Raspberry Pi** |
 | Firmware ESP32 | Berhasil dibangun dengan ESP-IDF 5.3.2, **belum pernah di-flash atau dijalankan di perangkat** |
 | Raspberry Pi | Skrip deployment tersedia, **belum pernah dijalankan di perangkat** |
 | Rig pompa dan PBR | **Belum dilakukan**; akses Algatek belum dikonfirmasi |

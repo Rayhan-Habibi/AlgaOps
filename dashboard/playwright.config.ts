@@ -10,6 +10,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const python = process.env.ALGAOPS_PYTHON
   ?? path.join(root, ".venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
 const server = path.join(root, "tests", "e2e", "dashboard_server.py");
+// Set by tools/measure_dashboard_latency.py, which starts its own live stack.
+const external = process.env.ALGAOPS_E2E_BASE_URL;
 
 export default defineConfig({
   testDir: "e2e",
@@ -17,12 +19,12 @@ export default defineConfig({
   retries: 0,
   reporter: [["list"]],
   use: {
-    baseURL: `http://127.0.0.1:${port}`,
+    baseURL: external ?? `http://127.0.0.1:${port}`,
     channel: process.env.ALGAOPS_BROWSER_CHANNEL ?? "msedge",
     headless: true,
     serviceWorkers: "allow",
   },
-  webServer: {
+  webServer: external ? undefined : {
     command: `"${python}" "${server}" --port ${port}`,
     url: `http://127.0.0.1:${port}/api/health`,
     timeout: 120_000,

@@ -69,7 +69,9 @@ def populate(app: GatewayApp) -> None:
             pipe.handle_message(e.topic, e.payload, e.t_ms)
     pipe.clock = now_ms
     pipe._maybe_checkpoint(force=True)
-    pipe.stats.latencies_ms.clear()
+    for samples in (pipe.stats.latencies_ms, pipe.stats.core_latencies_ms,
+                    pipe.stats.commit_latencies_ms, pipe.stats.sse_latencies_ms):
+        samples.clear()
     pipe.stats.last_latency_ms = None
 
 

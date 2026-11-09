@@ -19,7 +19,8 @@ test.describe("SSE stream & DOM render latency instrumentation (WP-4A-4)", () =>
     await expect(page.getByTestId("node-card")).toHaveCount(3);
   });
 
-  test("live SSE decision event renders to DOM with latency attributes", async ({ page }) => {
+  // Attributes only: the event is injected, so this measures nothing (see latency_live.spec.ts).
+  test("injected decision event renders the latency attributes", async ({ page }) => {
     await page.goto("/#/overview");
 
     // Inject a decision event into the store to simulate SSE message arrival
@@ -57,7 +58,7 @@ test.describe("SSE stream & DOM render latency instrumentation (WP-4A-4)", () =>
     expect(renderedMs).toBeGreaterThanOrEqual(mockReceivedMs);
     expect(domLatencyMs).toBe(renderedMs - mockReceivedMs);
     expect(domLatencyMs).toBeGreaterThanOrEqual(50);
-    expect(domLatencyMs).toBeLessThan(2000); // Host DOM render p95 <= 2000 ms invariant
+    expect(domLatencyMs).toBeLessThan(2000);
 
     // Verify window global hook for external latency auditors
     const windowLatency = await page.evaluate(() => {

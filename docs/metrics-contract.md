@@ -110,7 +110,18 @@ T_5 &= \text{Browser DOM render event timestamp } (\texttt{rendered\_ms})
 | `sqlite_commit_ms` | $T_3 - T_1$ | Gateway network boundary to completed SQLite commit |
 | `commit_duration_ms` | Elapsed transaction time | Monotonic timer for SQLite transaction block alone |
 | `sse_publish_ms` | $T_4 - T_1$ | Gateway network boundary to in-memory SSE queue push |
-| `data-dom-latency-ms` | $T_5 - T_1$ | Gateway network boundary to browser DOM table insertion |
+| `data-dom-latency-ms` | $T_5 - T_1$ | Gateway network boundary to browser DOM table insertion (warnings only) |
+| `display_ms` | $T_5 - T_1$ | Gateway network boundary to the painted status card, for every packet shown including `NORMAL` |
+
+`display_ms` is the figure for the "displayed within 2 s" target (`DEC-002`). Measure it on the real path with:
+
+```bash
+python tools/measure_dashboard_latency.py --packets 1000 --nodes 4
+```
+
+The tool starts a broker, the gateway with `synchronous=FULL`, and simulated nodes publishing in real time, and needs `dashboard/dist` and Playwright. The browser and the gateway must share one clock. `dashboard/e2e/sse_latency.spec.ts` checks the attributes with an injected event and is not a measurement.
+
+Host result (Windows PC, 4 simulated nodes at 1.28 s windows, 1,007 of 1,016 accepted packets shown): `display_ms` p50 432 ms, p95 455 ms, max 475 ms. About 400 ms of this is the dashboard's refresh delay after an event. At the gateway, `sqlite_commit_ms` and `sse_publish_ms` p95 were both 24 ms.
 
 > [!NOTE]
 > All host measurements must be labeled: `SYNTHETIC SCENARIOS (HOST EVALUATOR ONLY — NOT PHYSICAL HARDWARE)`. Raspberry Pi 4 hardware latency is unverified until physical bench testing is authorized.

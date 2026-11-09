@@ -12,7 +12,7 @@ export function statusCard(n: NodeSummary, onOpen?: (n: NodeSummary) => void): H
   const f = d?.features ?? {};
   const live = n.liveness === "live" ? "" : ` · ${n.liveness}`;
   return h("article", { class: `card status ${outcomeClass(outcome)}`, "data-testid": "node-card",
-                        "data-node": n.node_id },
+                        "data-node": n.node_id, "data-received-ms": d?.received_ms },
     h("header", {},
       h("div", {}, h("h3", {}, n.node_id),
         h("span", { class: `src ${n.data_source}` },
