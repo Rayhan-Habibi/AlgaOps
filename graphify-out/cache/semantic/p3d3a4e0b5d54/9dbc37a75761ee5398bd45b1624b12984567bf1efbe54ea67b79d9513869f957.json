@@ -1,0 +1,1 @@
+{"nodes": [{"id": "firmware_esp32_sensor_node_components_ds18b20_cmakelists_component", "label": "ds18b20 1-Wire Temperature Component", "file_type": "code", "source_file": "firmware/esp32-sensor-node/components/ds18b20/CMakeLists.txt", "source_location": "lines 1-4", "source_url": null, "captured_at": null, "author": null, "contributor": null}], "edges": [], "hyperedges": []}

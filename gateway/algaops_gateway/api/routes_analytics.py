@@ -7,10 +7,16 @@ import logging
 import threading
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
 from ..analytics.compare_methods import compare_methods
+from ..analytics.feedback_calibration import (
+    analyze_feedback_calibration,
+    build_calibration_dataset,
+)
+from ..analytics.pbr_assurance import analyze_fleet_pbr_assurance
+from ..analytics.prognostics import analyze_fleet_prognostics
 from .server import AppContext, get_ctx, require_token
 
 log = logging.getLogger(__name__)
@@ -84,3 +90,51 @@ def run_evaluation(body: EvaluationIn, ctx: AppContext = Depends(get_ctx)) -> di
         raise HTTPException(501, "simulator package not installed") from None
     _mgr(ctx).start(body.full, durable=body.durable)
     return {"state": "running", "full": body.full, "durable": body.durable}
+
+
+@router.get("/analytics/calibration")
+def calibration(
+    ctx: AppContext = Depends(get_ctx),
+    node_id: str | None = None,
+    min_labelled_alerts: int = Query(5, ge=1, le=1000),
+) -> dict:
+    return analyze_feedback_calibration(
+        ctx.db.reader(),
+        policy_hash=ctx.policy.hash,
+        policy_effective=ctx.policy.effective,
+        node_id=node_id,
+        min_labelled_alerts=min_labelled_alerts,
+    )
+
+
+@router.get("/analytics/calibration/dataset")
+def calibration_dataset(
+    ctx: AppContext = Depends(get_ctx),
+    node_id: str | None = None,
+) -> dict:
+    return build_calibration_dataset(
+        ctx.db.reader(),
+        gateway_id=ctx.config.gateway_id,
+        engine_version=ctx.lib.version,
+        policy_hash=ctx.policy.hash,
+        node_id=node_id,
+    )
+
+
+@router.get("/analytics/prognostics")
+def prognostics(
+    ctx: AppContext = Depends(get_ctx),
+    node_id: str | None = None,
+    since_ms: int | None = None,
+    until_ms: int | None = None,
+    max_windows: int = Query(5000, ge=10, le=50000),
+    min_steady_windows: int = Query(20, ge=5, le=5000),
+) -> dict:
+    return analyze_fleet_prognostics(
+        ctx.db.reader(),
+        node_id=node_id,
+        since_ms=since_ms,
+        until_ms=until_ms,
+        max_windows=max_windows,
+        min_steady_windows=min_steady_windows,
+    )

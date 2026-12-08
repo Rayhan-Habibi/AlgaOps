@@ -1,0 +1,1 @@
+{"nodes": [{"id": "$graphify-root$_firmware_esp32_sensor_node_components_adxl345_include_adxl345_regs_h", "label": "adxl345_regs.h", "file_type": "code", "source_file": "firmware/esp32-sensor-node/components/adxl345/include/adxl345_regs.h", "source_location": "L1"}], "edges": [], "raw_calls": []}

@@ -163,3 +163,17 @@ def pbr_context(ctx: AppContext = Depends(get_ctx)) -> dict:
         return {"enabled": False, "note": "PBR process data is read only when explicitly enabled "
                                           "and approved; it is never used for diagnosis."}
     return {"enabled": True, **ctx.pbr.snapshot()}
+
+
+@router.get("/doctor")
+def doctor(ctx: AppContext = Depends(get_ctx)) -> dict:
+    from ..doctor import run_doctor
+
+    return run_doctor(
+        config=ctx.config,
+        lib=ctx.lib,
+        policy=ctx.policy,
+        conn=ctx.db.reader(),
+        db_path=ctx.db.path,
+        dashboard_dir=ctx.dashboard_dir,
+    )

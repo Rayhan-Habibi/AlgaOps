@@ -1,17 +1,111 @@
-// Analytic method comparison: flag rates on live data (unlabelled) and the
-// labelled SYNTHETIC evaluation (precision / recall / FPR / latency).
+// Analytic method comparison: flag rates on live data (unlabelled), trust-gated
+// edge prognostics, technician feedback calibration (PROP-011), and labelled
+// SYNTHETIC evaluation (precision / recall / FPR / latency).
 
-import type { EvaluationReport, MethodComparison } from "../api/types";
+import type {
+  EvaluationReport,
+  FeedbackCalibration,
+  FleetPrognostics,
+  MethodComparison,
+} from "../api/types";
 import { ApiError, api } from "../api/client";
 import { methodComparisonTable } from "../components/method_comparison_table";
-import { fmtPercent } from "../util/format";
+import { fmtNumber, fmtPercent } from "../util/format";
 import { fmtDateTime } from "../util/time";
 import { h, replaceChildren, stateBox } from "../util/dom";
 
+function advisoryChip(status: string): HTMLElement {
+  const cls = status === "healthy" || status === "stable" ? "chip ok"
+    : status.includes("sensor") || status.includes("equipment") || status.includes("degraded") ? "chip block"
+    : "chip info";
+  return h("span", { class: cls }, status.replace(/_/g, " "));
+}
+
+export function renderPrognosticsNodes(rep: FleetPrognostics): HTMLElement[] {
+  const head: HTMLElement[] = [
+    h("h3", {}, "Trust-gated edge prognostics & sensor-path forensics"),
+    h("p", { class: "muted" }, rep.disclaimer),
+  ];
+  if (!rep.nodes.length) {
+    return [...head, stateBox("empty", "No nodes recorded yet.")];
+  }
+  return [
+    ...head,
+    h("table", { class: "data", "data-testid": "prognostics-table" },
+      h("thead", {}, h("tr", {},
+        h("th", {}, "Node"),
+        h("th", {}, "Advisory"),
+        h("th", {}, "Sensor path"),
+        h("th", {}, "Trusted STEADY"),
+        h("th", {}, "Vib slope (g/h)"),
+        h("th", {}, "Baseline shift (σ)"),
+        h("th", {}, "Inspection note"))),
+      h("tbody", {}, ...rep.nodes.map((n) => {
+        const slope = n.equipment_trend.vibration_rms_g?.slope_per_hour ?? null;
+        const sigma = n.equipment_trend.baseline_shifts?.["vib_rms_sigma_shift"] ?? null;
+        const sensorIdx = n.sensor_path.health_index !== null ? `${n.sensor_path.health_index}/100` : "—";
+        return h("tr", {},
+          h("td", {}, n.node_id),
+          h("td", {}, advisoryChip(n.advisory_status)),
+          h("td", {}, `${sensorIdx} (${n.sensor_path.status.replace(/_/g, " ")})`),
+          h("td", {}, `${n.trusted_steady_windows} (${n.quarantined_untrusted_windows} quarantined)`),
+          h("td", {}, fmtNumber(slope, 4)),
+          h("td", {}, fmtNumber(sigma, 2)),
+          h("td", {}, n.inspection_notes[0] ?? "—"));
+      }))),
+  ];
+}
+
+export function renderCalibrationNodes(cal: FeedbackCalibration): HTMLElement[] {
+  const t = cal.totals;
+  const cfEntries = Object.entries(cal.shadow_counterfactuals);
+  const recs = cal.threshold_advisories.recommendations;
+  const items: (HTMLElement | null)[] = [
+    h("h3", {}, "Technician feedback calibration & shadow counterfactuals"),
+    h("p", { class: "muted" }, cal.disclaimer),
+    h("dl", { class: "kv inline", "data-testid": "calibration-summary" },
+      h("dt", {}, "Alerts total / reviewed"), h("dd", {}, `${t.alerts_total} / ${t.reviewed_alerts}`),
+      h("dt", {}, "True / false / unsure"), h("dd", {}, `${t.true_alarm} / ${t.false_alarm} / ${t.unsure}`),
+      h("dt", {}, "Empirical precision"), h("dd", {}, fmtPercent(t.empirical_precision, 1)),
+      h("dt", {}, "False discovery rate"), h("dd", {}, fmtPercent(t.false_discovery_rate, 1)),
+      h("dt", {}, "Primary STEADY"), h("dd", {}, cal.primary_steady_method),
+      h("dt", {}, "Auto-retuning"), h("dd", {}, "disabled (read-only advisory)")),
+    cfEntries.length ? h("table", { class: "data", "data-testid": "calibration-shadow-table" },
+      h("caption", {}, "Shadow method counterfactuals on technician-reviewed CHECK_EQUIPMENT alerts"),
+      h("thead", {}, h("tr", {},
+        h("th", {}, "Method"),
+        h("th", {}, "Episodes"),
+        h("th", {}, "True alarms retained"),
+        h("th", {}, "False alarms triggered"),
+        h("th", {}, "False alarms avoided"),
+        h("th", {}, "Counterfactual precision"))),
+      h("tbody", {}, ...cfEntries.map(([m, v]) => h("tr", {},
+        h("td", {}, m + (m === cal.primary_steady_method ? " (primary)" : "")),
+        h("td", {}, String(v.episodes_evaluated)),
+        h("td", {}, `${v.true_alarms_captured}/${v.true_alarms_total}`),
+        h("td", {}, String(v.false_alarms_triggered)),
+        h("td", {}, String(v.false_alarms_avoided)),
+        h("td", {}, fmtPercent(v.counterfactual_precision, 1)))))) : null,
+    h("p", { class: "small muted" }, cal.threshold_advisories.summary),
+    recs.length ? h("ul", { class: "mini", "data-testid": "calibration-advisories" },
+      ...recs.map((rc) => h("li", {},
+        h("code", {}, rc.policy_key), ` (${rc.method}): ${rc.rationale}`))) : null,
+    h("div", { class: "toolbar" },
+      h("a", {
+        class: "btn",
+        href: "/api/analytics/calibration/dataset",
+        download: "algaops-calibration-dataset.json",
+      }, "Download labelled calibration dataset (JSON)")),
+  ];
+  return items.filter((x): x is HTMLElement => x !== null);
+}
+
 export function mountModels(root: HTMLElement): () => void {
   const live = h("section", { class: "card" });
+  const progBox = h("section", { class: "card" });
+  const calBox = h("section", { class: "card" });
   const evalBox = h("section", { class: "card" });
-  root.append(h("h2", {}, "Analytic methods"), live, evalBox);
+  root.append(h("h2", {}, "Analytic methods"), live, progBox, calBox, evalBox);
 
   const loadLive = async () => {
     try {
@@ -27,6 +121,24 @@ export function mountModels(root: HTMLElement): () => void {
               h("td", {}, String(v.flagged)), h("td", {}, fmtPercent(v.flag_rate, 2))))))));
     } catch (e) {
       replaceChildren(live, stateBox("error", e instanceof ApiError ? e.message : "failed"));
+    }
+  };
+
+  const loadPrognostics = async () => {
+    try {
+      const rep = await api.get<FleetPrognostics>("/api/analytics/prognostics");
+      replaceChildren(progBox, ...renderPrognosticsNodes(rep));
+    } catch (e) {
+      replaceChildren(progBox, stateBox("error", e instanceof ApiError ? e.message : "failed"));
+    }
+  };
+
+  const loadCalibration = async () => {
+    try {
+      const cal = await api.get<FeedbackCalibration>("/api/analytics/calibration");
+      replaceChildren(calBox, ...renderCalibrationNodes(cal));
+    } catch (e) {
+      replaceChildren(calBox, stateBox("error", e instanceof ApiError ? e.message : "failed"));
     }
   };
 
@@ -75,6 +187,8 @@ export function mountModels(root: HTMLElement): () => void {
     }
   };
   void loadLive();
+  void loadPrognostics();
+  void loadCalibration();
   void loadEval();
   return () => undefined;
 }

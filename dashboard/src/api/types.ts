@@ -223,3 +223,84 @@ export interface MethodComparison {
   agreement: Record<string, number>;
   note: string;
 }
+
+export interface NodePrognostics {
+  node_id: string;
+  data_label: string;
+  windows_analyzed: number;
+  trusted_steady_windows: number;
+  quarantined_untrusted_windows: number;
+  advisory_status: string;
+  confidence: string;
+  sensor_path: {
+    status: string;
+    health_index: number | null;
+    mean_trust_score?: number;
+    untrusted_rate?: number;
+    completeness?: number;
+  };
+  equipment_trend: {
+    status: string;
+    baseline_shifts?: Record<string, number | null>;
+    vibration_rms_g?: { mean: number | null; slope_per_hour: number | null; pearson_r: number | null };
+    crest_ratio_p2p_over_rms?: { mean: number; p95: number; recent_vs_early_delta: number } | null;
+  };
+  inspection_notes: string[];
+}
+
+export interface FleetPrognostics {
+  generated_ms: number;
+  read_only: boolean;
+  advisory_only: boolean;
+  trust_gated: boolean;
+  data_label: string;
+  disclaimer: string;
+  node_count: number;
+  nodes: NodePrognostics[];
+}
+
+export interface ShadowCounterfactual {
+  episodes_evaluated: number;
+  true_alarms_captured: number;
+  true_alarms_total: number;
+  false_alarms_triggered: number;
+  false_alarms_avoided: number;
+  false_alarms_total: number;
+  counterfactual_precision: number | null;
+  true_alarm_retention_rate: number | null;
+}
+
+export interface FeedbackCalibration {
+  policy_hash: string;
+  primary_steady_method: string;
+  min_labelled_alerts: number;
+  data_label: string;
+  advisory_only: boolean;
+  auto_applied: boolean;
+  disclaimer: string;
+  totals: {
+    alerts_total: number;
+    reviewed_alerts: number;
+    unreviewed_alerts: number;
+    true_alarm: number;
+    false_alarm: number;
+    unsure: number;
+    empirical_precision: number | null;
+    false_discovery_rate: number | null;
+  };
+  shadow_counterfactuals: Record<string, ShadowCounterfactual>;
+  threshold_advisories: {
+    status: string;
+    labelled_equipment_alerts: number;
+    required_minimum: number;
+    summary: string;
+    recommendations: {
+      type: string;
+      policy_key: string;
+      method: string;
+      current_value: string | number;
+      suggested_review_value: string | number | null;
+      rationale: string;
+    }[];
+  };
+}

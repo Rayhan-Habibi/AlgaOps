@@ -247,6 +247,155 @@ def cmd_policy(args) -> int:
     return 0
 
 
+def _open_ro_db(db_path: Path):
+    import sqlite3
+
+    conn = sqlite3.connect(f"{db_path.resolve().as_uri()}?mode=ro", uri=True, isolation_level=None)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def cmd_calibrate(args) -> int:
+    """Read-only technician feedback calibration analysis & dataset export (PROP-011)."""
+    from .analytics.feedback_calibration import (
+        analyze_feedback_calibration,
+        build_calibration_dataset,
+    )
+    from .core.engine import load_policy
+    from .core.libalgaops import load_library
+
+    cfg = _cfg(args)
+    db_path = cfg.resolve(cfg.storage.db_path)
+    if not db_path.is_file():
+        print(f"error: database {db_path} not found", file=sys.stderr)
+        return 2
+    lib = load_library(cfg.resolve(cfg.engine.library_path))
+    policy = load_policy(lib, cfg.resolve(cfg.engine.policy_file))
+    conn = _open_ro_db(db_path)
+    try:
+        report = analyze_feedback_calibration(
+            conn,
+            policy_hash=policy.hash,
+            policy_effective=policy.effective,
+            node_id=args.node,
+            min_labelled_alerts=args.min_alerts,
+        )
+        if args.dataset:
+            ds = build_calibration_dataset(
+                conn,
+                gateway_id=cfg.gateway_id,
+                engine_version=lib.version,
+                policy_hash=policy.hash,
+                node_id=args.node,
+            )
+            ds_out = Path(args.dataset)
+            ds_out.parent.mkdir(parents=True, exist_ok=True)
+            ds_out.write_text(json.dumps(ds, indent=2), encoding="utf-8")
+            report["dataset_written"] = str(ds_out)
+            report["dataset_episodes"] = ds["episode_count"]
+    finally:
+        conn.close()
+    print(json.dumps(report, indent=2))
+    return 0
+
+
+def cmd_prognostics(args) -> int:
+    """Read-only trust-gated edge prognostics and sensor-path health forensics."""
+    from .analytics.prognostics import analyze_fleet_prognostics
+
+    cfg = _cfg(args)
+    db_path = cfg.resolve(cfg.storage.db_path)
+    if not db_path.is_file():
+        print(f"error: database {db_path} not found", file=sys.stderr)
+        return 2
+    conn = _open_ro_db(db_path)
+    try:
+        until_ms = None
+        since_ms = None
+        if args.hours is not None:
+            row = conn.execute("SELECT MAX(received_ms) FROM windows").fetchone()
+            anchor = int(row[0]) if row and row[0] is not None else (time.time_ns() // 1_000_000)
+            until_ms = anchor
+            since_ms = anchor - int(args.hours * 3_600_000)
+        rep = analyze_fleet_prognostics(
+            conn,
+            node_id=args.node,
+            since_ms=since_ms,
+            until_ms=until_ms,
+            max_windows=args.max_windows,
+            min_steady_windows=args.min_steady,
+        )
+    finally:
+        conn.close()
+    print(json.dumps(rep, indent=2))
+    return 0
+
+
+def cmd_doctor(args) -> int:
+    """Read-only operational subsystem health and deployment preflight check."""
+    from .core.engine import load_policy
+    from .core.libalgaops import load_library
+    from .doctor import run_doctor
+
+    cfg = _cfg(args)
+    lib = load_library(cfg.resolve(cfg.engine.library_path))
+    policy = load_policy(lib, cfg.resolve(cfg.engine.policy_file))
+    db_path = cfg.resolve(cfg.storage.db_path)
+    conn = _open_ro_db(db_path) if db_path.is_file() else None
+    try:
+        rep = run_doctor(
+            config=cfg,
+            lib=lib,
+            policy=policy,
+            conn=conn,
+            db_path=db_path,
+        )
+    finally:
+        if conn is not None:
+            conn.close()
+    print(json.dumps(rep, indent=2))
+    return 3 if rep["overall"] == "fail" else 0
+
+
+def cmd_pbr_assurance(args) -> int:
+    """Read-only PBR Process-Auxiliary & Carbon-MRV Operational Assurance report."""
+    from .analytics.pbr_assurance import analyze_fleet_pbr_assurance
+    from .sources.pbr_readonly_csv import PbrReadonlyCsvSource
+
+    cfg = _cfg(args)
+    db_path = cfg.resolve(cfg.storage.db_path)
+    if not db_path.is_file():
+        print(f"error: database {db_path} not found", file=sys.stderr)
+        return 2
+    pbr_snap = None
+    if cfg.pbr.enabled and cfg.pbr.permission_confirmed:
+        src = PbrReadonlyCsvSource(cfg.resolve(cfg.pbr.path), True)
+        src.poll()
+        pbr_snap = src.snapshot()
+    conn = _open_ro_db(db_path)
+    try:
+        until_ms = None
+        since_ms = None
+        if args.hours is not None:
+            row = conn.execute("SELECT MAX(received_ms) FROM windows").fetchone()
+            anchor = int(row[0]) if row and row[0] is not None else (time.time_ns() // 1_000_000)
+            until_ms = anchor
+            since_ms = anchor - int(args.hours * 3_600_000)
+        rep = analyze_fleet_pbr_assurance(
+            conn,
+            node_id=args.node,
+            since_ms=since_ms,
+            until_ms=until_ms,
+            nominal_voltage_v=args.voltage_v,
+            power_factor=args.power_factor,
+            pbr_snapshot=pbr_snap,
+        )
+    finally:
+        conn.close()
+    print(json.dumps(rep, indent=2))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="algaops-gateway",
                                 description="AlgaOps Assurance edge gateway (read-only)")
@@ -288,6 +437,20 @@ def main(argv: list[str] | None = None) -> int:
     bl.set_defaults(fn=cmd_baseline)
     sub.add_parser("policy", help="show the effective policy and its hash").set_defaults(
         fn=cmd_policy)
+    cal = sub.add_parser("calibrate", help="read-only technician feedback calibration & dataset export")
+    cal.add_argument("--node", help="filter by node_id")
+    cal.add_argument("--min-alerts", type=int, default=5,
+                     help="minimum definitive labelled equipment alerts for advisories")
+    cal.add_argument("--dataset", help="optional path to write labelled calibration dataset JSON")
+    cal.set_defaults(fn=cmd_calibrate)
+    pg = sub.add_parser("prognostics", help="read-only trust-gated edge prognostics & sensor health")
+    pg.add_argument("--node", help="filter by node_id")
+    pg.add_argument("--hours", type=float, help="lookback window in hours anchored at latest window")
+    pg.add_argument("--max-windows", type=int, default=5000)
+    pg.add_argument("--min-steady", type=int, default=20)
+    pg.set_defaults(fn=cmd_prognostics)
+    sub.add_parser("doctor", help="read-only operational subsystem health & preflight check").set_defaults(
+        fn=cmd_doctor)
     args = p.parse_args(argv)
     try:
         return args.fn(args)
