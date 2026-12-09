@@ -2,7 +2,7 @@
 // internet (the gateway itself is local).  API responses are never cached:
 // a technician must never see stale diagnostics presented as current.
 
-const CACHE = "algaops-shell-v3";
+const CACHE = "algaops-shell-v7";
 const SHELL = ["/", "/index.html", "/icon.svg", "/manifest.webmanifest"];
 
 interface ExtendableEvt extends Event { waitUntil(p: Promise<unknown>): void }
@@ -17,14 +17,19 @@ interface SwScope {
 
 const sw = self as unknown as SwScope;
 
-// The hashed bundles are only known from the built index.html, so they are
-// read from it: after a single visit the shell boots without the gateway.
+// The hashed bundles (JS, CSS, and self-hosted woff2 fonts referenced from CSS)
+// are precached so the shell renders identically with internet disabled.
 async function precache(): Promise<void> {
   const cache = await caches.open(CACHE);
   await cache.addAll(SHELL);
   const html = (await (await cache.match("/index.html"))?.text()) ?? "";
   const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
   if (assets.length) await cache.addAll(assets);
+  for (const a of assets.filter((u) => u.endsWith(".css"))) {
+    const css = (await (await cache.match(a))?.text()) ?? "";
+    const fonts = [...new Set([...css.matchAll(/url\((\/assets\/[^)]+\.woff2)\)/g)].map((m) => m[1]))];
+    if (fonts.length) await cache.addAll(fonts);
+  }
 }
 
 sw.addEventListener("install", (e) => {

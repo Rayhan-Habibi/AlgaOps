@@ -5,22 +5,44 @@ import type { ReplayJob, ScenarioInfo, ScenarioResult } from "../api/types";
 import { ApiError, api } from "../api/client";
 import { OUTCOME_LABEL, fmtPercent, outcomeClass } from "../util/format";
 import { h, replaceChildren, s, stateBox } from "../util/dom";
+import { infoTooltip } from "../components/tooltip";
 
 function timelineStrip(r: ScenarioResult): HTMLElement {
   const tl = r.timeline ?? [];
   const n = tl.length;
-  const w = 900;
-  const cell = Math.max(1, w / Math.max(1, n));
-  const svg = s("svg", { viewBox: `0 0 ${w} 46`, class: "timeline", role: "img",
-                         "aria-label": "ground truth (top) vs outcome (bottom)" });
+  const labelW = 68;
+  const plotW = 832;
+  const w = labelW + plotW;
+  const cell = Math.max(1, plotW / Math.max(1, n));
+  const svg = s("svg", {
+    viewBox: `0 0 ${w} 56`,
+    class: "timeline",
+    role: "img",
+    "aria-label": "ground truth (top lane) vs system outcome (bottom lane)",
+  });
+  svg.append(
+    s("text", { x: labelW - 8, y: 17, "text-anchor": "end", class: "tl-lane-lbl" }, "TRUTH"),
+    s("text", { x: labelW - 8, y: 42, "text-anchor": "end", class: "tl-lane-lbl" }, "SYSTEM"),
+  );
   tl.forEach((t, i) => {
-    const truth = s("rect", { x: i * cell, y: 2, width: cell, height: 18, class: `tr-${t.truth}` });
+    const xPos = labelW + i * cell;
+    const truth = s("rect", { x: xPos, y: 4, width: cell, height: 18, class: `tr-${t.truth}` });
     truth.append(s("title", {}, `#${i} truth ${t.truth}${t.fault ? ` (${t.fault})` : ""}`));
-    const out = s("rect", { x: i * cell, y: 26, width: cell, height: 18, class: `oc-${outcomeClass(t.outcome)}` });
+    const out = s("rect", { x: xPos, y: 29, width: cell, height: 18, class: `oc-${outcomeClass(t.outcome)}` });
     out.append(s("title", {}, `#${i} ${t.outcome}${t.flags?.length ? ` ${t.flags.join(",")}` : ""}`));
     svg.append(truth, out);
   });
-  return h("div", { class: "tlwrap" }, h("div", { class: "muted small" }, "top: ground truth (kept outside payloads) · bottom: system outcome"), svg);
+
+  const legend = h("div", { class: "tl-legend small muted" },
+    h("span", { class: "legend-mk" }, h("span", { class: "sw tr-normal-sw" }), "Normal / OK"),
+    h("span", { class: "legend-mk" }, h("span", { class: "sw tr-sensor-sw" }), "Sensor fault / CHECK SENSOR"),
+    h("span", { class: "legend-mk" }, h("span", { class: "sw tr-transport-sw" }), "Transport fault"),
+    h("span", { class: "legend-mk" }, h("span", { class: "sw tr-equip-sw" }), "Equipment fault / CHECK EQUIPMENT"));
+
+  return h("div", { class: "tlwrap" },
+    h("div", { class: "muted small" }, "Top lane: ground truth (kept outside payloads) · Bottom lane: system outcome"),
+    svg,
+    legend);
 }
 
 function resultView(r: ScenarioResult): HTMLElement {
@@ -29,8 +51,10 @@ function resultView(r: ScenarioResult): HTMLElement {
     h("p", {}, r.description),
     timelineStrip(r),
     h("dl", { class: "kv inline" },
-      ...Object.entries(r.outcome_counts).flatMap(([k, v]) => [h("dt", { class: outcomeClass(k) },
-        OUTCOME_LABEL[k as keyof typeof OUTCOME_LABEL] ?? k), h("dd", {}, String(v))])),
+      ...Object.entries(r.outcome_counts).map(([k, v]) =>
+        h("div", { class: "kv-item" },
+          h("dt", { class: outcomeClass(k) }, OUTCOME_LABEL[k as keyof typeof OUTCOME_LABEL] ?? k),
+          h("dd", {}, String(v))))),
     h("p", {}, `Matches expectation: ${fmtPercent(r.expected_match_rate, 1)} · CHECK_EQUIPMENT on faulty data: `
       + `${r.attribution_errors} · stream timeouts: ${r.stream_timeouts}`),
     r.fault_events.length ? h("ul", {}, ...r.fault_events.map((e) => h("li", {},
@@ -41,7 +65,11 @@ function resultView(r: ScenarioResult): HTMLElement {
 export function mountReplay(root: HTMLElement): () => void {
   const listBox = h("section", { class: "card" });
   const jobBox = h("section", { class: "card job", "data-testid": "replay-job", "aria-live": "polite" });
-  root.append(h("h2", {}, "Scenario replay"),
+  root.append(
+    h("div", { class: "page-head" },
+      h("span", { class: "page-idx" }, "08"),
+      h("h2", {}, "Scenario replay"),
+      infoTooltip("Deterministic fault injection & offline verification against ground truth.", "About scenario replay")),
     h("p", { class: "disclaimer" }, "All scenarios are DEMO / SYNTHETIC. Offline runs use an isolated database; "
       + "live runs publish in real time and appear as simulator nodes on the overview."),
     h("div", { class: "grid two" }, listBox, jobBox));
@@ -79,13 +107,14 @@ export function mountReplay(root: HTMLElement): () => void {
     try {
       const items = (await api.get<{ items: ScenarioInfo[] }>("/api/replay/scenarios")).items;
       replaceChildren(listBox, h("h3", {}, "Scenarios"),
-        h("table", { class: "data", "data-testid": "scenario-table" }, h("tbody", {}, ...items.map((sc) => h("tr", {},
+        h("div", { class: "table-wrap" }, h("table", { class: "data", "data-testid": "scenario-table" }, h("tbody", {}, ...items.map((sc) => h("tr", {},
           h("td", {}, h("strong", {}, sc.name), h("div", { class: "muted small" }, sc.description)),
-          h("td", {}, `${sc.duration_s} s`),
-          h("td", {}, h("button", { class: "btn", "data-scenario": sc.name, "aria-label": `Run ${sc.name} offline`,
-                                    onclick: () => void run(sc.name, "offline") }, "Run offline"),
+          h("td", { class: "num-col" }, `${sc.duration_s} s`),
+          h("td", { class: "actions-cell" },
+            h("button", { class: "btn", "data-scenario": sc.name, "aria-label": `Run ${sc.name} offline`,
+                          onclick: () => void run(sc.name, "offline") }, "Run offline"),
             h("button", { class: "btn", "aria-label": `Publish ${sc.name} live`,
-                          onclick: () => void run(sc.name, "live") }, "Publish live")))))));
+                          onclick: () => void run(sc.name, "live") }, "Publish live"))))))));
     } catch (e) {
       replaceChildren(listBox, stateBox("error", e instanceof ApiError ? e.message : "failed"));
     }

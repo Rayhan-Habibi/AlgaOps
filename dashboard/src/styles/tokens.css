@@ -1,0 +1,155 @@
+/* AlgaOps Assurance — Marine Blue-Teal Daylight Design Tokens
+ * Single authoritative light theme derived directly from the AlgaOps logo
+ * (#0D9488 / #14B8A6 alga teal + #093E5A / #0369A1 marine ocean blue).
+ * Zero purple gradients, zero dark/light toggle, zero CDN dependencies.
+ */
+
+:root {
+  /* Core Surfaces — Crisp Marine Daylight White */
+  --bg: #F2F8F8;
+  --surface: #FFFFFF;
+  --surface-2: #E7F3F4;
+  --surface-hover: #DCF0F1;
+  --border: #C4DEDE;
+  --border-strong: #8EBCC0;
+
+  /* Typography Ink Hierarchy (WCAG AA / AAA verified on #FFFFFF & #E7F3F4) */
+  --text: #092232;
+  --text-muted: #2B4C5E;
+  --text-faint: #426477;
+  --on-accent: #FFFFFF;
+
+  /* Logo Marine Blue-Teal Brand Ramp — Fill / Border / Chart Strokes */
+  --ocean-deep: #093E5A;
+  --blue: #0369A1;
+  --cyan: #0284C7;
+  --cyan-alt: #0891B2;
+  --teal: #0D9488;
+  --teal-bright: #14B8A6;
+  --green: #059669;
+
+  /* Small-Text Accessible Variants (all >= 5.8:1 on #FFFFFF) */
+  --blue-text: #035A8C;
+  --cyan-text: #0369A1;
+  --teal-text: #0B6B65;
+  --green-text: #046C4E;
+
+  /* Logo-derived Marine Blue -> Alga Teal Brand Surfaces (zero purple) */
+  --gradient-brand: linear-gradient(100deg, #083A54 0%, #0B5E78 52%, #0D9488 100%);
+  --gradient-accent: linear-gradient(90deg, #0369A1 0%, #0891B2 50%, #0D9488 100%);
+
+  /* App Bar Translucent Chips & Controls */
+  --appbar-chip-bg: rgba(6, 36, 54, 0.34);
+  --appbar-chip-border: rgba(255, 255, 255, 0.28);
+  --appbar-btn-bg: rgba(255, 255, 255, 0.12);
+  --appbar-btn-border: rgba(255, 255, 255, 0.52);
+  --appbar-btn-hover: rgba(255, 255, 255, 0.24);
+  --pill-ok: #5EEAD4;
+  --pill-warn: #FBBF24;
+  --pill-bad: #FCA5A5;
+  --backdrop: rgba(8, 36, 54, 0.48);
+
+  /* Primary Interactive Accent (Logo Marine-Teal) */
+  --accent: var(--teal);
+  --accent-text: var(--teal-text);
+  --accent-hover: #0B7A70;
+  --accent-soft: #E0F5F3;
+  --accent-border: #6BC9C0;
+  --btn-edge: #A6C8CA;
+  --btn-primary-edge: #075952;
+
+  /* Status Tokens (clearly distinct from blue-teal brand) */
+  --ok: #059669;
+  --ok-text: #046C4E;
+  --ok-bg: #E6F7F1;
+  --ok-border: #6DD5B0;
+
+  --info: #0284C7;
+  --info-text: #035A8C;
+  --info-bg: #E6F4FA;
+  --info-border: #7CC8EC;
+
+  --sensor: #D97706;
+  --sensor-text: #92400E;
+  --sensor-bg: #FEF5E6;
+  --sensor-border: #F2B857;
+
+  --equip: #DC2626;
+  --equip-text: #991B1B;
+  --equip-bg: #FEECEC;
+  --equip-border: #F48F8F;
+
+  --neutral: var(--text-muted);
+  --neutral-bg: #EDF4F5;
+  --neutral-border: var(--border);
+
+  /* Provenance Banners & Badges (Marine Blue for Demo, Alga Teal for Live) */
+  --demo: #0284C7;
+  --demo-text: #07547C;
+  --demo-bg: #E3F3FA;
+  --demo-border: #78C6EB;
+
+  --live: #0D9488;
+  --live-text: #0A635C;
+  --live-bg: #DFF5F2;
+  --live-border: #5AC7BC;
+
+  /* Operating Mode Chart Bands */
+  --mode-off: rgba(66, 100, 119, 0.11);
+  --mode-startup: rgba(2, 132, 199, 0.14);
+  --mode-steady: rgba(13, 148, 136, 0.13);
+
+  /* Chart Series (Logo Marine-Teal-Emerald sequence, zero purple) */
+  --series-1: #0369A1;
+  --series-2: #0891B2;
+  --series-3: #0D9488;
+  --series-4: #059669;
+  --series-5: #0F766E;
+
+  /* Packet Status Matrix Colors */
+  --pkt-valid: #059669;
+  --pkt-late: #D97706;
+  --pkt-dup: #0284C7;
+  --pkt-ooo: #0891B2;
+  --pkt-invalid: #DC2626;
+  --pkt-lost: #B91C1C;
+  --pkt-muted: #94B2BC;
+
+  /* Self-Hosted Variable Typography */
+  --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, Consolas, monospace;
+
+  /* Border Radii (varied by role) */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-full: 9999px;
+
+  /* Spacing Scale */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+
+  /* Tactile Depth & Elevation Shadows (marine-tinted, never flat 2D) */
+  --shadow-sm: 0 2px 5px rgba(8, 58, 84, 0.06), 0 1px 2px rgba(8, 58, 84, 0.05);
+  --shadow-card: 0 3px 10px rgba(8, 58, 84, 0.06), 0 1px 2px rgba(8, 58, 84, 0.05);
+  --shadow-card-hover: 0 10px 24px rgba(8, 58, 84, 0.11), 0 2px 6px rgba(13, 148, 136, 0.09);
+  --shadow-btn: 0 2px 0 var(--btn-edge), 0 3px 8px rgba(8, 58, 84, 0.08);
+  --shadow-btn-primary: 0 2px 0 var(--btn-primary-edge), 0 4px 12px rgba(13, 148, 136, 0.24);
+  --shadow-nav-active: 0 4px 12px rgba(11, 94, 120, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --shadow-tip: 0 12px 28px rgba(8, 36, 54, 0.18);
+
+  /* Tokenized Motion Curves & Durations */
+  --ease-snappy: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-entrance: cubic-bezier(0, 0, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+  --dur-press: 100ms;
+  --dur-hover: 180ms;
+  --dur-enter: 250ms;
+
+  color-scheme: light;
+}

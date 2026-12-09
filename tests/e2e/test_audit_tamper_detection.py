@@ -105,7 +105,7 @@ def test_swapped_events_are_detected(system, tmp_path, capsys):
 def test_truncated_tail_is_detected_by_checkpoints(system, tmp_path, capsys):
     cfg, db = snapshot(system, tmp_path)
     last_cp = max(json.loads(line)["seq"] for line in
-                  (tmp_path / "checkpoints.jsonl").read_text().splitlines() if line.strip())
+                  (tmp_path / "checkpoints.jsonl").read_text(encoding="utf-8").splitlines() if line.strip())
     edit(db, ("DELETE FROM audit_events WHERE seq > ?", (last_cp - 3,)),
          ("DELETE FROM checkpoints WHERE seq > ?", (last_cp - 3,)))
     rc, kinds = verify(cfg, capsys)
@@ -137,10 +137,11 @@ def test_consistent_rewrite_needs_an_independent_anchor(system, tmp_path, capsys
         c.execute("UPDATE checkpoints SET hash = (SELECT hash FROM audit_events a "
                   "WHERE a.seq = checkpoints.seq)")
         hashes = dict(c.execute("SELECT seq, hash FROM audit_events").fetchall())
-    cps = [json.loads(line) for line in (tmp_path / "checkpoints.jsonl").read_text().splitlines()
+    cps = [json.loads(line) for line in (tmp_path / "checkpoints.jsonl").read_text(encoding="utf-8").splitlines()
            if line.strip()]
     (tmp_path / "checkpoints.jsonl").write_text(
-        "".join(json.dumps(cp | {"hash": hashes[cp["seq"]]}) + "\n" for cp in cps))
+        "".join(json.dumps(cp | {"hash": hashes[cp["seq"]]}) + "\n" for cp in cps),
+        encoding="utf-8")
 
     assert verify(cfg, capsys) == (0, set()), "a full rewrite is self-consistent (limitation)"
     rc, kinds = verify(write_config(tmp_path, "anchor.jsonl"), capsys)

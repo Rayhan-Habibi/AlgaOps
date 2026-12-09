@@ -138,3 +138,28 @@ def prognostics(
         max_windows=max_windows,
         min_steady_windows=min_steady_windows,
     )
+
+
+@router.get("/analytics/pbr-assurance")
+def pbr_assurance(
+    ctx: AppContext = Depends(get_ctx),
+    node_id: str | None = None,
+    since_ms: int | None = None,
+    until_ms: int | None = None,
+    max_windows: int = Query(10000, ge=10, le=50000),
+    min_steady_windows: int = Query(10, ge=3, le=5000),
+    nominal_voltage_v: float | None = Query(None, gt=0.0, le=1000.0),
+    power_factor: float = Query(0.85, ge=0.1, le=1.0),
+) -> dict:
+    pbr_snap = ctx.pbr.snapshot() if ctx.pbr is not None else None
+    return analyze_fleet_pbr_assurance(
+        ctx.db.reader(),
+        node_id=node_id,
+        since_ms=since_ms,
+        until_ms=until_ms,
+        max_windows=max_windows,
+        min_steady_windows=min_steady_windows,
+        nominal_voltage_v=nominal_voltage_v,
+        power_factor=power_factor,
+        pbr_snapshot=pbr_snap,
+    )

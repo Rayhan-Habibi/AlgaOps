@@ -23,7 +23,7 @@ def cli():
 
 def kat_vectors():
     vec, cur = [], {}
-    for line in (CORE / "tests" / "vectors" / "ascon_hash256_kat.txt").read_text().splitlines():
+    for line in (CORE / "tests" / "vectors" / "ascon_hash256_kat.txt").read_text(encoding="utf-8").splitlines():
         if " = " in line or line.endswith(" ="):
             k, _, v = line.partition("=")
             cur[k.strip()] = v.strip()

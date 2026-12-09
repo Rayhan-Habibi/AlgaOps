@@ -150,10 +150,10 @@ def test_feedback_calibration_shadow_counterfactuals_and_advisories(tmp_path: pa
     try:
         _seed_calibration_db(db)
         policy_eff = {
-            "alert.open_consecutive": 3,
-            "health.steady_method": "zscore",
+            "alert.confirm_windows": 3,
+            "method.steady": "zscore",
             "health.z_threshold": 3.0,
-            "health.mahalanobis_threshold": 3.5,
+            "health.maha_threshold": 3.5,
         }
         rep = analyze_feedback_calibration(
             db.reader(),
@@ -193,6 +193,8 @@ def test_feedback_calibration_shadow_counterfactuals_and_advisories(tmp_path: pa
         rec_types = {r["type"] for r in adv["recommendations"]}
         assert "threshold_separation_available" in rec_types
         assert "shadow_method_outperforms_primary" in rec_types
+        shadow_rec = next(r for r in adv["recommendations"] if r["type"] == "shadow_method_outperforms_primary")
+        assert shadow_rec["policy_key"] == "method.steady"
 
         # Sensor flag attribution recorded VIB_STUCK under true_alarm
         assert rep["attribution_drivers"]["sensor_trust_flags"]["true_alarm"]["VIB_STUCK"] == 1

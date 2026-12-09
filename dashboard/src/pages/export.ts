@@ -5,6 +5,7 @@ import { store } from "../state/store";
 import { shortHash } from "../util/format";
 import { fmtDateTime } from "../util/time";
 import { h, replaceChildren, stateBox } from "../util/dom";
+import { infoTooltip } from "../components/tooltip";
 
 interface ExportResult { file: string; url: string; manifest: { chain: { head_seq: number; head_hash: string };
   data_label: string; verification: { ok: boolean }; bundle_digest: string; counts: Record<string, number> } }
@@ -35,7 +36,11 @@ export function mountExport(root: HTMLElement): () => void {
     }
   });
   const csv = (table: string) => h("a", { class: "btn", href: `/api/export/csv?table=${table}` }, `${table}.csv`);
-  root.append(h("h2", {}, "Export"),
+  root.append(
+    h("div", { class: "page-head" },
+      h("span", { class: "page-idx" }, "09"),
+      h("h2", {}, "Export"),
+      infoTooltip("Standalone verifiable evidence bundles (.zip) and raw history downloads.", "About export")),
     h("section", { class: "card" }, h("h3", {}, "Evidence bundle"),
       h("p", { class: "muted" }, "Zip with the full audit chain, the referenced windows and decisions, checkpoints, a manifest "
         + "and Ascon-Hash256 digests. Verify it on any machine with: python tools/verify_evidence.py <bundle.zip>"),

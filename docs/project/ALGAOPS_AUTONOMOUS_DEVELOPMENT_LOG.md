@@ -150,16 +150,33 @@ Before making any modification, cryptographic SHA-256 hashes of all frozen refer
 
 ---
 
-## Full Regression & Baseline Verification Sweep (Post-Cycle 5)
+## Wave 2 — Industrial PBR Domain Alignment, Architecture Visuals & Interactive 3D Digital Twin (`AUTO-006`..`AUTO-008`)
+
+### 1. First-Principles Industrial PBR Discovery (`ALGAOPS_INDUSTRIAL_PBR_REALITY_ANALYSIS.md`)
+- Evaluated PT. Algatek Karbon Nusantara's outdoor industrial CCU Photobioreactors (PLN Muara Karang flue-gas pilot, PT Zekindo Cikarang, Pertamina EP SP Subang) from the plant owner's operational perspective.
+- **Finding:** A standalone "single-pump bearing monitor" risks rejection on low-cost auxiliary pumps/blowers, whereas an outdoor CCU PBR operator urgently needs:
+  1. Separation of **sparger/diffuser $\text{CO}_2$ biofouling head-loss** (`current_a` & thermal load rise) vs **circulation pump cavitation / air-lock** (`vib_rms_g` / crest rise paired with `current_a` drop) vs **tropical outdoor solar heating** (`temp_c` rise without current/vibration overload);
+  2. Early detection of **daytime photoperiod aeration interruption** (`OFF` mode while read-only PBR CSV indicates active PAR/light or $\text{CO}_2$ dosing);
+  3. **Tamper-Evident Carbon-MRV Operational & Parasitic Energy Ledger** (`trust_verified_uptime_ratio`, duty cycle, and conditional CT apparent/active energy anchored to Ascon-Hash256 without unverified $\text{CO}_2$ savings claims).
+
+### 2. What Was Implemented
+- **`AGENTS.md`**: Persistent repository engineering memory codifying all 4 invariants (`PROP-001`, `PROP-002`, `PROP-009`, `PROP-010`), frozen SHA-256 hashes, `E1`–`E6` taxonomy, and verification workflow.
+- **`gateway/algaops_gateway/analytics/pbr_assurance.py`** + `GET /api/analytics/pbr-assurance` + `algaops-gateway pbr-assurance` + Dashboard `#/models` card + `gateway/tests/unit/test_pbr_assurance.py`.
+- **`assets/design/AlgaOps_Evolved_Architecture.svg` & `.png`**: Complete evolved 5-zone technical architecture schematic.
+- **`viewer3d/` (`index.html`, `styles.css`, `app.js`) & Gateway `/3d/` static mount (`static.py`, `main.ts`)**: Zero-dependency, CSP-strict (`script-src 'self'; style-src 'self'`) WebGL2 3D interactive hardware & 6-column microalgae PBR digital twin with 360° orbit/pan/zoom, exploded view, X-ray cutaway, part picking, and live Trust-Gated fault simulation.
+
+---
+
+## Full Regression & Baseline Verification Sweep (Post-Wave 2)
 
 | Verification Suite | Executed Command | Result | Evidence Tier |
 |:---|:---|:---:|:---:|
 | **C11 Assurance Core** | `ctest --test-dir algaops-assurance/build` | **16 / 16 PASS (100%)** | `E2` |
 | **ESP32 Firmware Host Binaries** | `firmware/esp32-sensor-node/host_test/build/test_*.exe` | **35 / 35 PASS (100%)** | `E2` |
-| **Full Python Suite (Gateway, Sim, Tools, Live E2E)** | `.venv\Scripts\python.exe -m pytest -q` | **380 / 380 PASS (100%)** | `E2`, `E3` |
-| **Dashboard Unit Suite (Vitest)** | `npm test -- --run` (in `dashboard/`) | **28 / 28 PASS (100%)** | `E2` |
-| **Dashboard Typecheck & Production Build** | `npm run build` (`tsc --noEmit && vite build`) | **CLEAN BUILD (340 ms)** | `E1`, `E2` |
-| **Dashboard Browser E2E Suite (Playwright)** | `npm run e2e` (in `dashboard/`) | **19 / 19 PASS** *(1 live-bench opt-in skipped)* | `E2`, `E3` |
+| **Python Suite (Gateway, Sim, Tools, Live E2E)** | `.venv\Scripts\python.exe -m pytest -q` | **382 / 382 PASS (100%)** | `E2`, `E3` |
+| **Dashboard Unit Suite (Vitest)** | `npm test -- --run` (in `dashboard/`) | **29 / 29 PASS (100%)** | `E2` |
+| **Dashboard Typecheck & Production Build** | `npm run build` (`tsc --noEmit && vite build`) | **CLEAN BUILD (313 ms)** | `E1`, `E2` |
+| **Browser E2E + 3D WebGL Viewer (Playwright)** | `npm run e2e` (in `dashboard/`) | **21 / 21 PASS** *(1 live-bench opt-in skipped)* | `E2`, `E3` |
 | **Frozen Reference SHA-256 Hashes** | `Get-FileHash` on `full_evaluation.json`, `.bin`, `.so` | **4 / 4 BIT-IDENTICAL** | Invariant |
 
 ---

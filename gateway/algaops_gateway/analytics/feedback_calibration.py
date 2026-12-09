@@ -98,7 +98,15 @@ def analyze_feedback_calibration(
 ) -> dict[str, Any]:
     """Aggregate technician alert verdicts, shadow counterfactuals, and threshold advisories."""
     policy_effective = policy_effective or {}
-    consecutive_req = max(1, int(policy_effective.get("alert.open_consecutive", 3)))
+    consecutive_req = max(
+        1,
+        int(
+            policy_effective.get(
+                "alert.confirm_windows",
+                policy_effective.get("alert.open_consecutive", 3),
+            )
+        ),
+    )
 
     clauses, args = [], []
     if node_id:
@@ -279,7 +287,10 @@ def analyze_feedback_calibration(
 
     return {
         "policy_hash": policy_hash,
-        "primary_steady_method": policy_effective.get("health.steady_method", "zscore"),
+        "primary_steady_method": policy_effective.get(
+            "method.steady",
+            policy_effective.get("health.steady_method", "zscore"),
+        ),
         "alert_open_consecutive": consecutive_req,
         "min_labelled_alerts": min_labelled_alerts,
         "data_label": _data_label_from_sources(sources),
@@ -339,11 +350,17 @@ def _build_threshold_advisories(
     method_distributions: dict[str, Any] = {}
     recommendations: list[dict[str, Any]] = []
 
+    maha_raw = float(
+        policy_effective.get(
+            "health.maha_threshold",
+            policy_effective.get("health.mahalanobis_threshold", 0.0),
+        )
+    )
     threshold_keys = {
         "zscore": ("health.z_threshold", float(policy_effective.get("health.z_threshold", 3.0))),
         "mahalanobis": (
-            "health.mahalanobis_threshold",
-            float(policy_effective.get("health.mahalanobis_threshold", 3.5)),
+            "health.maha_threshold",
+            maha_raw if maha_raw > 0.0 else 3.5,
         ),
     }
 
@@ -410,7 +427,12 @@ def _build_threshold_advisories(
                 })
 
     # Shadow method comparison advisory (zscore vs mahalanobis)
-    primary = str(policy_effective.get("health.steady_method", "zscore"))
+    primary = str(
+        policy_effective.get(
+            "method.steady",
+            policy_effective.get("health.steady_method", "zscore"),
+        )
+    )
     z_cf = shadow_counterfactuals.get("zscore", {})
     m_cf = shadow_counterfactuals.get("mahalanobis", {})
     if (
@@ -422,7 +444,7 @@ def _build_threshold_advisories(
         avoided = z_cf["false_alarms_triggered"] - m_cf["false_alarms_triggered"]
         recommendations.append({
             "type": "shadow_method_outperforms_primary",
-            "policy_key": "health.steady_method",
+            "policy_key": "method.steady",
             "method": "mahalanobis",
             "current_value": primary,
             "suggested_review_value": "mahalanobis",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { FeedbackCalibration, FleetPrognostics } from "../../src/api/types";
-import { renderCalibrationNodes, renderPrognosticsNodes } from "../../src/pages/models";
+import type { FeedbackCalibration, FleetPbrAssurance, FleetPrognostics } from "../../src/api/types";
+import { renderCalibrationNodes, renderPbrAssuranceNodes, renderPrognosticsNodes } from "../../src/pages/models";
 import { h } from "../../src/util/dom";
 
 describe("models page prognostics & calibration renderers", () => {
@@ -102,5 +102,51 @@ describe("models page prognostics & calibration renderers", () => {
     expect(box.textContent).toContain("mahalanobis");
     expect(box.textContent).toContain("Shadow Mahalanobis avoided 3 reviewed false-alarm episodes.");
     expect(box.querySelector("a[download]")?.getAttribute("href")).toBe("/api/analytics/calibration/dataset");
+  });
+
+  it("renders PBR auxiliary regimes and Ascon-anchored Carbon-MRV uptime ledger", () => {
+    const pbr: FleetPbrAssurance = {
+      generated_ms: 1700000000000,
+      read_only: true,
+      advisory_only: true,
+      trust_gated: true,
+      co2_savings_claimed: false,
+      data_label: "DEMO / SYNTHETIC",
+      disclaimer: "READ-ONLY PBR AUXILIARY & MRV ASSURANCE",
+      audit_chain_anchor: { seq: 42, hash: "abcd", algorithm: "Ascon-Hash256" },
+      pbr_context_enabled: true,
+      node_count: 1,
+      nodes: [
+        {
+          node_id: "blower-01",
+          data_label: "DEMO / SYNTHETIC",
+          windows_analyzed: 120,
+          mrv_ledger: {
+            monitored_window_hours: 4.0,
+            active_pumping_hours: 3.6,
+            trusted_active_pumping_hours: 3.6,
+            standby_off_hours: 0.4,
+            duty_cycle_ratio: 0.9,
+            trust_verified_uptime_ratio: 1.0,
+          },
+          energy_assurance: {
+            status: "current_only_voltage_unconfigured",
+            mean_active_current_a: 1.92,
+            estimated_active_kwh: null,
+            co2_savings_claimed: false,
+          },
+          pbr_regime: {
+            hypothesis: "sparger_fouling_or_headloss_watch",
+            confidence: "high",
+            recommended_inspection: "Inspect PBR CO2 sparger/diffuser for biofilm.",
+          },
+        },
+      ],
+    };
+    const box = h("div", {}, ...renderPbrAssuranceNodes(pbr));
+    expect(box.textContent).toContain("Ascon-Hash256 #42");
+    expect(box.textContent).toContain("blower-01");
+    expect(box.textContent).toContain("sparger fouling or headloss watch");
+    expect(box.textContent).toContain("1.92 A");
   });
 });

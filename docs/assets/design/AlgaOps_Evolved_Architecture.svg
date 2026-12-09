@@ -1,0 +1,287 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 1040" width="1800" height="1040">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#071312"/>
+      <stop offset="100%" stop-color="#0b1b19"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#132b28" stroke-width="1"/>
+    </pattern>
+    <marker id="arrTeal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#2cc29f"/>
+    </marker>
+    <marker id="arrAmber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f0a830"/>
+    </marker>
+    <marker id="arrBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#5ab0e8"/>
+    </marker>
+    <marker id="arrRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#e56b5d"/>
+    </marker>
+    <style>
+      text { font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif; fill: #e6f2ef; }
+      .mono { font-family: "Cascadia Mono", Consolas, ui-monospace, monospace; }
+      .muted { fill: #8eb0a8; }
+      .title { font-size: 26px; font-weight: 800; letter-spacing: 0.6px; }
+      .subtitle { font-size: 14px; fill: #9cc4ba; }
+      .zone-hdr { font-size: 13px; font-weight: 700; letter-spacing: 1.2px; }
+      .box-title { font-size: 15px; font-weight: 700; }
+      .box-sub { font-size: 12px; fill: #9ec0b7; }
+      .code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 10.6px; fill: #b8e3d8; }
+      .badge { font-size: 11px; font-weight: 700; letter-spacing: 0.5px; }
+    </style>
+  </defs>
+
+  <!-- Background & Technical Datum Grid -->
+  <rect width="1800" height="1040" fill="url(#bgGrad)"/>
+  <rect width="1800" height="1040" fill="url(#grid)" opacity="0.7"/>
+
+  <!-- Header Banner -->
+  <rect x="28" y="22" width="1744" height="78" rx="10" fill="#0e2220" stroke="#244d47" stroke-width="1.5"/>
+  <text x="52" y="55" class="title">ALGAOPS EDGE ASSURANCE — EVOLVED SYSTEM ARCHITECTURE (v2.1)</text>
+  <text x="52" y="79" class="subtitle">Trust-Gated Edge Data Integrity, PBR Hydraulic/Pneumatic Auxiliary Diagnostics &amp; Ascon-Hash256 Carbon-MRV Assurance · Strictly Read-Only Retrofit</text>
+  <rect x="1480" y="38" width="268" height="44" rx="8" fill="#13332c" stroke="#2cc29f" stroke-width="1.2"/>
+  <text x="1614" y="57" text-anchor="middle" class="badge" fill="#6be0a8">OFFLINE-FIRST · ZERO PLANT CONTROL</text>
+  <text x="1614" y="73" text-anchor="middle" class="code">TKT 2 Verified (E1-E3) · Stage 4B Ready</text>
+
+  <!-- ==================== ZONE 1: FIELD ASSET & EXISTING PBR (LEFT) ==================== -->
+  <rect x="28" y="118" width="356" height="830" rx="12" fill="#0d1e1d" stroke="#234a44" stroke-width="1.5"/>
+  <rect x="28" y="118" width="356" height="34" rx="12" fill="#13312d"/>
+  <text x="46" y="140" class="zone-hdr" fill="#6be0a8">1 · PBR PLANT &amp; NON-INVASIVE RETROFIT</text>
+
+  <!-- Auxiliary Pump / Blower Skid -->
+  <rect x="46" y="168" width="320" height="240" rx="9" fill="#112826" stroke="#2c635a" stroke-width="1.5"/>
+  <text x="62" y="193" class="box-title" fill="#7be8c9">PBR Circulation Pump / CO₂ Blower</text>
+  <text x="62" y="212" class="box-sub">External clamp-on mounting · Culture untouched</text>
+
+  <rect x="62" y="226" width="288" height="50" rx="6" fill="#0b1b1a" stroke="#2a5a52"/>
+  <text x="74" y="246" class="box-title" font-size="13">ADXL345 3-Axis MEMS Accelerometer</text>
+  <text x="74" y="264" class="code">I2C 0x53 (GPIO21/22) · 800 Hz · Boot Self-Test</text>
+
+  <rect x="62" y="286" width="288" height="50" rx="6" fill="#0b1b1a" stroke="#2a5a52"/>
+  <text x="74" y="306" class="box-title" font-size="13">DS18B20 Casing Thermal Probe</text>
+  <text x="74" y="324" class="code">1-Wire External VDD (GPIO4) · CRC-8 Checked</text>
+
+  <rect x="62" y="346" width="288" height="50" rx="6" fill="#0b1b1a" stroke="#634f24"/>
+  <text x="74" y="366" class="box-title" font-size="13" fill="#f5c76b">Split-Core CT + AC Line Splitter (Opt)</text>
+  <text x="74" y="384" class="code">Isolated 1V Burden -> 1.65V Bias (GPIO34 ADC1)</text>
+
+  <!-- ESP32 Sensor Node -->
+  <rect x="46" y="432" width="320" height="232" rx="9" fill="#102728" stroke="#2d7a78" stroke-width="1.5"/>
+  <text x="62" y="458" class="box-title" fill="#6edbe0">2 · ESP32 Sensor Node (ESP-IDF v5.4)</text>
+  <text x="62" y="476" class="code">firmware/esp32-sensor-node/ (IP65 · 5V USB DC)</text>
+  <line x1="62" y1="488" x2="350" y2="488" stroke="#1f4645"/>
+  <text x="62" y="510" class="box-sub">• FreeRTOS acquisition + lock-free ring buffer</text>
+  <text x="62" y="530" class="box-sub">• Window summary (1.28 s / 1024 samples):</text>
+  <text x="76" y="548" class="code">AC RMS (DC gravity removed), p2p_g, current_a</text>
+  <text x="62" y="568" class="box-sub">• Monotonic boot_id + RFC1982 seq + SNTP flag</text>
+  <text x="62" y="588" class="box-sub">• Node health: i2c_errors, ow_crc, rssi_dbm</text>
+  <rect x="62" y="604" width="288" height="46" rx="6" fill="#1c1616" stroke="#8c3b34"/>
+  <text x="74" y="623" class="badge" fill="#ff968a">PROP-001 HARDWARE SAFETY LOCK</text>
+  <text x="74" y="640" class="code">0 actuator GPIOs · 0 MQTT command subscribes</text>
+
+  <!-- Existing PT Algatek PBR System -->
+  <rect x="46" y="688" width="320" height="240" rx="9" fill="#10241b" stroke="#2c6b47" stroke-width="1.5" stroke-dasharray="6,4"/>
+  <text x="62" y="714" class="box-title" fill="#7be89c">Existing Microalgae PBR &amp; PLC</text>
+  <text x="62" y="733" class="box-sub">PT Algatek Outdoor Tubular / Column CCU PBR</text>
+  <text x="62" y="758" class="box-sub">• Existing Smart Monitoring: PAR/Light, pH,</text>
+  <text x="74" y="776" class="box-sub">CO₂ flue-gas flow, culture temperature</text>
+  <text x="62" y="800" class="box-sub">• Strictly isolated from AlgaOps power &amp; I/O</text>
+  <rect x="62" y="818" width="288" height="94" rx="6" fill="#0b1a14" stroke="#2c6b47"/>
+  <text x="74" y="840" class="badge" fill="#5ab0e8">PERMISSION-GATED READ-ONLY CONTEXT</text>
+  <text x="74" y="859" class="code">PbrReadonlyCsvSource (open("rb") tailer)</text>
+  <text x="74" y="877" class="code">pbr.enabled &amp;&amp; pbr.permission_confirmed</text>
+  <text x="74" y="896" class="box-sub">Never modifies PLC · Never bypasses TrustGuard</text>
+
+  <!-- Arrow: Sensors -> ESP32 -->
+  <line x1="206" y1="408" x2="206" y2="430" stroke="#2cc29f" stroke-width="2.2" marker-end="url(#arrTeal)"/>
+
+  <!-- ==================== ZONE 2: EDGE GATEWAY & C11 CORE (CENTER) ==================== -->
+  <rect x="416" y="118" width="932" height="830" rx="12" fill="#0d1d22" stroke="#275061" stroke-width="1.5"/>
+  <rect x="416" y="118" width="932" height="34" rx="12" fill="#132e38"/>
+  <text x="436" y="140" class="zone-hdr" fill="#7ec8eb">3 · RASPBERRY PI 4 EDGE ASSURANCE GATEWAY (LOCAL LAN · OFFLINE-FIRST)</text>
+
+  <!-- MQTT Broker & Ingest Column -->
+  <rect x="436" y="168" width="272" height="300" rx="9" fill="#11242b" stroke="#2c5d70" stroke-width="1.5"/>
+  <text x="452" y="194" class="box-title" fill="#7ec8eb">Local MQTT &amp; Strict Ingest</text>
+  <text x="452" y="212" class="code">Mosquitto ACL + gateway/ingest/</text>
+  <line x1="452" y1="224" x2="692" y2="224" stroke="#204452"/>
+  <text x="452" y="246" class="box-sub">• Auth + ACL: nodes publish-only;</text>
+  <text x="464" y="264" class="box-sub">gateway read-only subscriber</text>
+  <text x="452" y="288" class="code">algaops/v1/nodes/{id}/telemetry</text>
+  <text x="452" y="306" class="code">algaops/v1/nodes/{id}/status</text>
+  <text x="452" y="330" class="box-sub">• telemetry_window.v1 validator</text>
+  <text x="452" y="350" class="box-sub">• IdempotencyGuard (exact QoS1</text>
+  <text x="464" y="368" class="box-sub">retry vs conflicting seq)</text>
+  <text x="452" y="392" class="box-sub">• Manual MQTT PUBACK sent ONLY</text>
+  <text x="464" y="410" class="box-sub">after atomic SQLite WAL commit</text>
+  <rect x="452" y="424" width="240" height="30" rx="5" fill="#0a181d" stroke="#2b5a6c"/>
+  <text x="572" y="444" text-anchor="middle" class="code">Single-Writer Thread + WriterLock</text>
+
+  <!-- C11 Authoritative Assurance Core -->
+  <rect x="732" y="168" width="596" height="300" rx="9" fill="#102724" stroke="#2cc29f" stroke-width="2"/>
+  <text x="750" y="194" class="box-title" fill="#6be0a8">Authoritative C11 Assurance Core Engine (libalgaops v2.0.0)</text>
+  <text x="750" y="212" class="code">algaops-assurance/ (Zero-dependency C11 · ABI struct-offset checked via ctypes)</text>
+
+  <!-- Layer 1 TrustGuard -->
+  <rect x="750" y="228" width="250" height="162" rx="8" fill="#1b2618" stroke="#d49b35" stroke-width="1.5"/>
+  <text x="764" y="250" class="box-title" font-size="14" fill="#f5c76b">Layer 1: TrustGuard</text>
+  <text x="764" y="268" class="code">22 IntegrityFlags + TrustScore</text>
+  <text x="764" y="290" class="box-sub">• Missing / Duplicate / Out-of-order</text>
+  <text x="764" y="308" class="box-sub">• Stale / Unsynced / Stream timeout</text>
+  <text x="764" y="326" class="box-sub">• Stuck vib/temp, Spike, Out-of-range</text>
+  <text x="764" y="344" class="box-sub">• p2p &lt; rms &amp; Vib-vs-CT cross-sensor</text>
+  <text x="764" y="362" class="box-sub">• Boot ADXL345 self-test verification</text>
+
+  <!-- THE TRUST GATE BARRIER -->
+  <rect x="1014" y="246" width="44" height="126" rx="6" fill="#2c1914" stroke="#f0a830" stroke-width="1.8"/>
+  <text x="1036" y="309" text-anchor="middle" transform="rotate(-90 1036 309)" class="badge" fill="#ffd27d">TRUST GATE</text>
+
+  <!-- Layer 2 Equipment Health -->
+  <rect x="1072" y="228" width="238" height="162" rx="8" fill="#0d201e" stroke="#2cc29f" stroke-width="1.5"/>
+  <text x="1086" y="250" class="box-title" font-size="14" fill="#6be0a8">Layer 2: Equipment Health</text>
+  <text x="1086" y="268" class="code">Modes: OFF | STARTUP | STEADY</text>
+  <text x="1086" y="290" class="box-sub">• Per-mode trusted Welford baselines</text>
+  <text x="1086" y="308" class="box-sub">• Parallel ablation on every window:</text>
+  <text x="1096" y="326" class="code">1. Fixed physical limits</text>
+  <text x="1096" y="343" class="code">2. Baseline Z-Score (default)</text>
+  <text x="1096" y="360" class="code">3. Regularized Mahalanobis</text>
+  <text x="1086" y="378" class="box-sub">• Consecutive debounce alert FSM</text>
+
+  <!-- Trust Gate Invariant Strip -->
+  <rect x="750" y="402" width="560" height="52" rx="6" fill="#172d28" stroke="#398f7a"/>
+  <text x="766" y="423" class="badge" font-size="10.5" fill="#ffd27d">PROP-002 INVARIANT: IF is_trusted == false -&gt; OUTCOME = CHECK_SENSOR (LAYER 2 SUPPRESSED)</text>
+  <text x="766" y="442" class="code">Verified: untrusted_check_equipment = 0 &amp; attribution_errors = 0 (27,960 synthetic windows)</text>
+
+  <!-- Layer 3 SQLite WAL + Ascon-Hash256 Storage -->
+  <rect x="436" y="492" width="892" height="156" rx="9" fill="#141e29" stroke="#537aa6" stroke-width="1.5"/>
+  <text x="454" y="518" class="box-title" fill="#9bc2f0">Layer 3: Atomic SQLite WAL Storage &amp; Ascon-Hash256 Tamper-Evident Audit Chain (PROP-010)</text>
+  <text x="454" y="537" class="code">PRAGMA journal_mode=WAL · synchronous=FULL · Migrations 0001..0003 (654x indexed status query speedup)</text>
+
+  <rect x="454" y="552" width="274" height="80" rx="6" fill="#0d151d" stroke="#365373"/>
+  <text x="468" y="574" class="box-title" font-size="13">Normalized Relational Store</text>
+  <text x="468" y="593" class="code">nodes · windows · diagnostics</text>
+  <text x="468" y="611" class="code">alerts · baselines · feedback · gaps</text>
+
+  <rect x="744" y="552" width="302" height="80" rx="6" fill="#0d151d" stroke="#365373"/>
+  <text x="758" y="574" class="box-title" font-size="13">NIST SP 800-232 Hash Chain</text>
+  <text x="758" y="593" class="code">H(Domain || prev_hash || be64(seq) || json)</text>
+  <text x="758" y="611" class="code">External anchor: checkpoints.jsonl</text>
+
+  <rect x="1062" y="552" width="248" height="80" rx="6" fill="#0d151d" stroke="#365373"/>
+  <text x="1076" y="574" class="box-title" font-size="13">Archive &amp; Standalone Proof</text>
+  <text x="1076" y="593" class="code">Archive-then-prune retention</text>
+  <text x="1076" y="611" class="code">tools/verify_evidence.py (.zip)</text>
+
+  <!-- Evolved Wave 1 & Wave 2 Edge Intelligence Modules -->
+  <rect x="436" y="670" width="892" height="258" rx="9" fill="#0f2321" stroke="#2f7d71" stroke-width="1.6"/>
+  <text x="454" y="696" class="box-title" fill="#6be0a8">Wave 1 &amp; 2 Evolved Edge Intelligence Suite (Strictly Read-Only · Trust-Gated · Non-Actuating)</text>
+  <text x="454" y="714" class="box-sub">Designed for PT Algatek Industrial CCU PBR Operations (Culture-Crash Prevention, Sparger vs Cavitation Isolation &amp; Carbon-MRV)</text>
+
+  <!-- Card A: PBR & Carbon-MRV -->
+  <rect x="454" y="730" width="278" height="182" rx="7" fill="#0a1917" stroke="#2cc29f"/>
+  <text x="468" y="752" class="box-title" font-size="13.5" fill="#7be8c9">PBR Auxiliary &amp; Carbon-MRV</text>
+  <text x="468" y="769" class="code">analytics/pbr_assurance.py</text>
+  <text x="468" y="791" class="box-sub">• Bivariate STEADY inspection regimes:</text>
+  <text x="478" y="809" class="code">- Cavitation/Air-Lock (Vib↑ Cur↓)</text>
+  <text x="478" y="826" class="code">- Sparger Fouling (Cur↑ Load↑)</text>
+  <text x="478" y="843" class="code">- Solar Thermal vs Overload</text>
+  <text x="468" y="863" class="box-sub">• Photoperiod OFF aeration watch</text>
+  <text x="468" y="881" class="box-sub">• Ascon-anchored Uptime &amp; Duty Ledger</text>
+  <text x="468" y="899" class="box-sub">• Conditional CT Energy (no CO₂ claim)</text>
+
+  <!-- Card B: Trust-Gated Prognostics -->
+  <rect x="746" y="730" width="278" height="182" rx="7" fill="#0a1917" stroke="#3b8c88"/>
+  <text x="760" y="752" class="box-title" font-size="13.5" fill="#7ee0e6">Trust-Gated Edge Prognostics</text>
+  <text x="760" y="769" class="code">analytics/prognostics.py</text>
+  <text x="760" y="791" class="box-sub">• Quarantines untrusted spikes (0.0</text>
+  <text x="770" y="809" class="box-sub">pollution of mechanical slopes)</text>
+  <text x="760" y="830" class="box-sub">• Sub-threshold [1.5σ, 3.0σ) drift,</text>
+  <text x="770" y="848" class="box-sub">OLS g/h, Crest Ratio &amp; 3-axis balance</text>
+  <text x="760" y="869" class="box-sub">• Pre-failure Sensor Path Index (0-100):</text>
+  <text x="770" y="887" class="code">I2C/1-Wire deltas, RSSI, gaps</text>
+
+  <!-- Card C: Feedback Calibration & Doctor -->
+  <rect x="1038" y="730" width="272" height="182" rx="7" fill="#0a1917" stroke="#5b84b0"/>
+  <text x="1052" y="752" class="box-title" font-size="13.5" fill="#a8ccf0">Calibration, Doctor &amp; FFT Bench</text>
+  <text x="1052" y="769" class="code">feedback_calibration · doctor · fft</text>
+  <text x="1052" y="791" class="box-sub">• Technician true/false alarm FDR &amp;</text>
+  <text x="1062" y="809" class="box-sub">shadow counterfactuals (Mahalanobis)</text>
+  <text x="1052" y="830" class="box-sub">• Sample-gated read-only advisories &amp;</text>
+  <text x="1062" y="848" class="code">calibration_dataset.v1 export</text>
+  <text x="1052" y="869" class="box-sub">• Doctor: 8 checks + runtime NIST KAT</text>
+  <text x="1052" y="889" class="box-sub">• Hann Radix-2 FFT RPM band tool</text>
+
+  <!-- Internal Gateway Arrows -->
+  <line x1="366" y1="535" x2="434" y2="320" stroke="#2cc29f" stroke-width="2.4" marker-end="url(#arrTeal)"/>
+  <rect x="372" y="405" width="60" height="36" rx="5" fill="#0b1b19" stroke="#2cc29f"/>
+  <text x="402" y="421" text-anchor="middle" class="code" font-size="10">Wi-Fi</text>
+  <text x="402" y="434" text-anchor="middle" class="code" font-size="10">MQTT QoS1</text>
+
+  <line x1="708" y1="305" x2="748" y2="305" stroke="#7ec8eb" stroke-width="2.2" marker-end="url(#arrBlue)"/>
+  <line x1="1000" y1="309" x2="1012" y2="309" stroke="#f0a830" stroke-width="2.2"/>
+  <line x1="1058" y1="309" x2="1070" y2="309" stroke="#2cc29f" stroke-width="2.2" marker-end="url(#arrTeal)"/>
+  <line x1="880" y1="468" x2="880" y2="490" stroke="#7ec8eb" stroke-width="2.2" marker-end="url(#arrBlue)"/>
+  <line x1="880" y1="648" x2="880" y2="668" stroke="#2cc29f" stroke-width="2.2" marker-end="url(#arrTeal)"/>
+  <path d="M 366 855 L 410 855 L 410 820 L 452 820" fill="none" stroke="#5ab0e8" stroke-width="2" stroke-dasharray="5,4" marker-end="url(#arrBlue)"/>
+
+  <!-- ==================== ZONE 3: OPERATOR INTERFACES & OUTPUTS (RIGHT) ==================== -->
+  <rect x="1380" y="118" width="392" height="830" rx="12" fill="#0d1e1d" stroke="#234a44" stroke-width="1.5"/>
+  <rect x="1380" y="118" width="392" height="34" rx="12" fill="#13312d"/>
+  <text x="1398" y="140" class="zone-hdr" fill="#6be0a8">4 · LOCAL OPERATOR UX &amp; AUDIT ARTIFACTS</text>
+
+  <!-- FastAPI + Security Boundary -->
+  <rect x="1398" y="168" width="356" height="148" rx="9" fill="#112625" stroke="#2c635a" stroke-width="1.5"/>
+  <text x="1414" y="194" class="box-title" fill="#7be8c9">FastAPI Local HTTP + SSE Event Bus</text>
+  <text x="1414" y="212" class="code">127.0.0.1:8080 · Strict CSP (default-src 'self')</text>
+  <text x="1414" y="236" class="box-sub">• Zero CDN / Zero outbound internet calls</text>
+  <text x="1414" y="256" class="box-sub">• Token-guarded state endpoints (HMAC check)</text>
+  <text x="1414" y="276" class="box-sub">• Prominent provenance banner: LIVE HARDWARE</text>
+  <text x="1426" y="294" class="box-sub">vs DEMO / SYNTHETIC (PROP-009)</text>
+
+  <!-- Operator Web Dashboard -->
+  <rect x="1398" y="336" width="356" height="214" rx="9" fill="#102724" stroke="#2cc29f" stroke-width="1.6"/>
+  <text x="1414" y="362" class="box-title" fill="#6be0a8">Operator Web Dashboard (Vite + TS)</text>
+  <text x="1414" y="380" class="code">http://127.0.0.1:8080/ · Offline ServiceWorker</text>
+  <text x="1414" y="404" class="box-sub">• Sub-second SSE status cards (p95 ~455 ms)</text>
+  <text x="1414" y="424" class="box-sub">• Mode-banded SVG trends &amp; packet gap map</text>
+  <text x="1414" y="444" class="box-sub">• Per-mode baseline capture &amp; activation</text>
+  <text x="1414" y="464" class="box-sub">• Alerts + full decision traceability + feedback</text>
+  <text x="1414" y="484" class="box-sub">• PBR Regimes, Prognostics &amp; Shadow Ablation</text>
+  <text x="1414" y="504" class="box-sub">• Responsive down to 375px technician phone</text>
+  <text x="1414" y="524" class="code">Outcomes: NORMAL | CHECK_SENSOR | CHECK_EQUIPMENT</text>
+
+  <!-- Interactive WebGL2 3D Digital Twin -->
+  <rect x="1398" y="570" width="356" height="196" rx="9" fill="#12232b" stroke="#5ab0e8" stroke-width="1.8"/>
+  <text x="1414" y="596" class="box-title" fill="#8ad0ff">Interactive 3D Hardware &amp; PBR Viewer</text>
+  <text x="1414" y="614" class="code">http://127.0.0.1:8080/3d/ · WebGL2 Zero-Dep</text>
+  <text x="1414" y="638" class="box-sub">• 360° Orbit / Pan / Zoom + Exploded View</text>
+  <text x="1414" y="658" class="box-sub">• X-Ray cutaway of rotating pump impeller,</text>
+  <text x="1426" y="676" class="box-sub">ADXL345, DS18B20, CT, ESP32, RPi 4 &amp; PBR</text>
+  <text x="1414" y="696" class="box-sub">• Interactive 3D component inspection &amp; BOM</text>
+  <text x="1414" y="716" class="box-sub">• Live simulation: Normal, Sensor Fault (Trust</text>
+  <text x="1426" y="734" class="box-sub">Gate Lock), Cavitation &amp; Sparger Fouling</text>
+  <text x="1414" y="753" class="code">Syncs live with /api/status &amp; /api/nodes</text>
+
+  <!-- Tamper-Evident Export & CLI Bundles -->
+  <rect x="1398" y="786" width="356" height="142" rx="9" fill="#161d26" stroke="#6c8cb5" stroke-width="1.5"/>
+  <text x="1414" y="812" class="box-title" fill="#b4d2f7">Verifiable Evidence &amp; MRV Exports</text>
+  <text x="1414" y="834" class="code">• Evidence .zip + SHA-ASCON256SUMS</text>
+  <text x="1414" y="854" class="code">• calibration_dataset.v1.json (PROP-011)</text>
+  <text x="1414" y="874" class="code">• algaops-gateway doctor | verify | export</text>
+  <text x="1414" y="894" class="code">• algaops-gateway prognostics | pbr-assurance</text>
+  <text x="1414" y="914" class="box-sub">Auditable on any PC without gateway installed</text>
+
+  <!-- Arrows Gateway -> Interfaces -->
+  <line x1="1328" y1="242" x2="1396" y2="242" stroke="#2cc29f" stroke-width="2.2" marker-end="url(#arrTeal)"/>
+  <line x1="1328" y1="570" x2="1396" y2="835" stroke="#5ab0e8" stroke-width="2" marker-end="url(#arrBlue)"/>
+  <line x1="1328" y1="790" x2="1396" y2="450" stroke="#2cc29f" stroke-width="2" marker-end="url(#arrTeal)"/>
+  <line x1="1328" y1="820" x2="1396" y2="665" stroke="#5ab0e8" stroke-width="2" marker-end="url(#arrBlue)"/>
+
+  <!-- Footer Safety Strip -->
+  <rect x="28" y="964" width="1744" height="54" rx="9" fill="#191516" stroke="#7a3b36" stroke-width="1.4"/>
+  <text x="52" y="987" class="badge" fill="#ff9e94">SAFETY &amp; GOVERNANCE BOUNDARY (PROP-001 / PROP-009 / PROP-010):</text>
+  <text x="488" y="987" class="box-sub">Inspection warnings for technicians only — zero pump/blower actuation, zero PLC commands, not a safety-instrumented or certified bearing diagnosis system.</text>
+  <text x="52" y="1006" class="code">Ascon-Hash256 chain is tamper-evident (detects mutation/deletion up to external checkpoints), not tamper-proof against total host + checkpoint rewrite.</text>
+</svg>

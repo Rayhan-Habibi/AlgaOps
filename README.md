@@ -2,7 +2,7 @@
 
 <div align="center">
 
-![AlgaOps Overview](AlgaOps_Overview.png)
+![AlgaOps Overview](docs/assets/design/AlgaOps_Overview.png)
 
 **Sistem Edge Trust-Gated untuk Integritas Data dan Diagnosis Peralatan Bantu Fotobioreaktor Mikroalga**
 
@@ -43,8 +43,8 @@ Pemantauan PBR yang ada berfokus pada parameter proses, sedangkan monitor pompa 
     <td align="center"><b>Edge Assurance Gateway Unit</b></td>
   </tr>
   <tr>
-    <td><img src="AlgaOps_PumpRig_CloseUp.png" width="450" alt="Pump Rig CloseUp"/></td>
-    <td><img src="AlgaOps_Gateway_CloseUp.png" width="450" alt="Gateway CloseUp"/></td>
+    <td><img src="docs/assets/design/AlgaOps_PumpRig_CloseUp.png" width="450" alt="Pump Rig CloseUp"/></td>
+    <td><img src="docs/assets/design/AlgaOps_Gateway_CloseUp.png" width="450" alt="Gateway CloseUp"/></td>
   </tr>
   <tr>
     <td><i>Sensor pod pemantau getaran 3-sumbu (AC RMS & peak-to-peak) dan suhu permukaan pada pompa sirkulasi PBR</i></td>
@@ -116,11 +116,9 @@ AlgaOps Assurance dibangun dengan arsitektur modular yang memisahkan akusisi sen
 ```text
 AlgaOps/
 ├── README.md                          # Dokumentasi utama repositori terpadu
-├── AlgaOps_Proposal.md                # Naskah lengkap proposal Hackathon DeepTech 2026
-├── AlgaOps_Assurance_3D.blend         # Model 3D rig PBR, sensor pod, dan gateway (Blender)
-├── AlgaOps_Overview.png               # Render visualisasi arsitektur sistem
-├── AlgaOps_PumpRig_CloseUp.png        # Render detail rig pompa dan sensor pod
-├── AlgaOps_Gateway_CloseUp.png        # Render detail edge gateway unit
+├── docs/
+│   ├── project/AlgaOps_Proposal.md    # Naskah lengkap proposal Hackathon DeepTech 2026 & dokumen proyek
+│   └── assets/design/                 # Model 3D (.blend), render visualisasi & diagram arsitektur (.svg/.png)
 │
 ├── algaops-assurance/                 # ENGINE KOMPUTASI INTI (C11 Core Library & CLI)
 │   ├── CMakeLists.txt                 # Build system CMake (C11 murni, zero-dependency)

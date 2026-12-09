@@ -63,9 +63,10 @@
 AlgaOps-Edge-Assurance-HACKATHON/
 ├── AGENTS.md                                    # This master context & invariant guide
 ├── GEMINI.md / CLAUDE.md                        # AI engineering discipline rules
-├── ALGAOPS_INDUSTRIAL_PBR_REALITY_ANALYSIS.md   # Deep domain analysis of PT Algatek PBR needs
-├── ALGAOPS_AUTONOMOUS_ROADMAP.md                # Evolving R&D roadmap & PO-gated proposals
-├── ALGAOPS_AUTONOMOUS_DEVELOPMENT_LOG.md        # Cycle-by-cycle engineering & benchmark ledger
+├── docs/
+│   ├── project/                                 # Proposal, PBR reality analysis, roadmap, dev log & config guide
+│   ├── assets/design/                           # 3D renders + AlgaOps_Evolved_Architecture.svg/.png
+│   └── *.md                                     # Quickstart, contracts, deployment, firmware & validation docs
 ├── algaops-assurance/                           # Zero-dependency C11 core library & CLI
 │   ├── include/                                 # Public C11 ABI v2 headers (22 integrity flags)
 │   ├── src/                                     # TrustGuard, operating_mode, baseline, fixed/zscore/mahalanobis, features (FFT), Ascon-Hash256
@@ -88,8 +89,7 @@ AlgaOps-Edge-Assurance-HACKATHON/
 ├── viewer3d/                                    # Dedicated zero-dependency WebGL2 3D Hardware & PBR Digital Twin Viewer
 ├── simulator/                                   # Deterministic PBR pump/fault signal simulator & 19+ YAML scenarios
 ├── tools/                                       # verify_evidence.py, analyze_waveform_fft.py, verify_arm64_abi.py, rehearse_deployment.py
-├── assets/design/                               # 3D renders + AlgaOps_Evolved_Architecture.svg/.png
-└── graphify-out/                                # Queryable codebase knowledge graph (2,952 nodes, 148 communities)
+└── graphify-out/                                # Queryable codebase knowledge graph
 ```
 
 ---

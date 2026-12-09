@@ -160,7 +160,7 @@ def analyze_node_pbr_assurance(
         sources[r["data_source"]] += 1
         rec = json.loads(r["record_json"])
         w_ms = int(rec.get("window_ms") or DEFAULT_WINDOW_MS)
-        if w_ms <= 0 or w_ms > 60_000:
+        if w_ms <= 0 or w_ms > 3_600_000:
             w_ms = DEFAULT_WINDOW_MS
         total_ms += w_ms
 

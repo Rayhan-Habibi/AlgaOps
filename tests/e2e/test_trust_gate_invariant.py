@@ -53,7 +53,7 @@ def test_sensor_and_transport_faults_are_check_sensor(system):
 
 
 def test_payloads_and_records_carry_no_ground_truth(system):
-    schema = json.loads((ROOT / "schemas" / "telemetry_window.v1.schema.json").read_text())
+    schema = json.loads((ROOT / "schemas" / "telemetry_window.v1.schema.json").read_text(encoding="utf-8"))
     allowed = set(schema["properties"])
     for node in SCENARIOS:
         for e in system.events[node]:
@@ -71,7 +71,7 @@ def test_payloads_and_records_carry_no_ground_truth(system):
 
 
 def test_stored_decisions_conform_to_the_published_schema(system):
-    schema = json.loads((ROOT / "schemas" / "diagnostic_event.v1.schema.json").read_text())
+    schema = json.loads((ROOT / "schemas" / "diagnostic_event.v1.schema.json").read_text(encoding="utf-8"))
     validator = jsonschema.Draft202012Validator(schema)
     for d in system.decisions():
         doc = {k: v for k, v in d.items() if k not in ("id", "window_id")}

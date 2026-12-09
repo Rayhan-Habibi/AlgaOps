@@ -5,6 +5,7 @@
 import type {
   EvaluationReport,
   FeedbackCalibration,
+  FleetPbrAssurance,
   FleetPrognostics,
   MethodComparison,
 } from "../api/types";
@@ -13,6 +14,7 @@ import { methodComparisonTable } from "../components/method_comparison_table";
 import { fmtNumber, fmtPercent } from "../util/format";
 import { fmtDateTime } from "../util/time";
 import { h, replaceChildren, stateBox } from "../util/dom";
+import { infoTooltip } from "../components/tooltip";
 
 function advisoryChip(status: string): HTMLElement {
   const cls = status === "healthy" || status === "stable" ? "chip ok"
@@ -31,7 +33,7 @@ export function renderPrognosticsNodes(rep: FleetPrognostics): HTMLElement[] {
   }
   return [
     ...head,
-    h("table", { class: "data", "data-testid": "prognostics-table" },
+    h("div", { class: "table-wrap" }, h("table", { class: "data", "data-testid": "prognostics-table" },
       h("thead", {}, h("tr", {},
         h("th", {}, "Node"),
         h("th", {}, "Advisory"),
@@ -52,7 +54,7 @@ export function renderPrognosticsNodes(rep: FleetPrognostics): HTMLElement[] {
           h("td", {}, fmtNumber(slope, 4)),
           h("td", {}, fmtNumber(sigma, 2)),
           h("td", {}, n.inspection_notes[0] ?? "—"));
-      }))),
+      })))),
   ];
 }
 
@@ -64,13 +66,13 @@ export function renderCalibrationNodes(cal: FeedbackCalibration): HTMLElement[] 
     h("h3", {}, "Technician feedback calibration & shadow counterfactuals"),
     h("p", { class: "muted" }, cal.disclaimer),
     h("dl", { class: "kv inline", "data-testid": "calibration-summary" },
-      h("dt", {}, "Alerts total / reviewed"), h("dd", {}, `${t.alerts_total} / ${t.reviewed_alerts}`),
-      h("dt", {}, "True / false / unsure"), h("dd", {}, `${t.true_alarm} / ${t.false_alarm} / ${t.unsure}`),
-      h("dt", {}, "Empirical precision"), h("dd", {}, fmtPercent(t.empirical_precision, 1)),
-      h("dt", {}, "False discovery rate"), h("dd", {}, fmtPercent(t.false_discovery_rate, 1)),
-      h("dt", {}, "Primary STEADY"), h("dd", {}, cal.primary_steady_method),
-      h("dt", {}, "Auto-retuning"), h("dd", {}, "disabled (read-only advisory)")),
-    cfEntries.length ? h("table", { class: "data", "data-testid": "calibration-shadow-table" },
+      h("div", { class: "kv-item" }, h("dt", {}, "Alerts total / reviewed"), h("dd", {}, `${t.alerts_total} / ${t.reviewed_alerts}`)),
+      h("div", { class: "kv-item" }, h("dt", {}, "True / false / unsure"), h("dd", {}, `${t.true_alarm} / ${t.false_alarm} / ${t.unsure}`)),
+      h("div", { class: "kv-item" }, h("dt", {}, "Empirical precision"), h("dd", {}, fmtPercent(t.empirical_precision, 1))),
+      h("div", { class: "kv-item" }, h("dt", {}, "False discovery rate"), h("dd", {}, fmtPercent(t.false_discovery_rate, 1))),
+      h("div", { class: "kv-item" }, h("dt", {}, "Primary STEADY"), h("dd", {}, cal.primary_steady_method)),
+      h("div", { class: "kv-item" }, h("dt", {}, "Auto-retuning"), h("dd", {}, "disabled (read-only advisory)"))),
+    cfEntries.length ? h("div", { class: "table-wrap" }, h("table", { class: "data", "data-testid": "calibration-shadow-table" },
       h("caption", {}, "Shadow method counterfactuals on technician-reviewed CHECK_EQUIPMENT alerts"),
       h("thead", {}, h("tr", {},
         h("th", {}, "Method"),
@@ -85,7 +87,7 @@ export function renderCalibrationNodes(cal: FeedbackCalibration): HTMLElement[] 
         h("td", {}, `${v.true_alarms_captured}/${v.true_alarms_total}`),
         h("td", {}, String(v.false_alarms_triggered)),
         h("td", {}, String(v.false_alarms_avoided)),
-        h("td", {}, fmtPercent(v.counterfactual_precision, 1)))))) : null,
+        h("td", {}, fmtPercent(v.counterfactual_precision, 1))))))) : null,
     h("p", { class: "small muted" }, cal.threshold_advisories.summary),
     recs.length ? h("ul", { class: "mini", "data-testid": "calibration-advisories" },
       ...recs.map((rc) => h("li", {},
@@ -100,12 +102,49 @@ export function renderCalibrationNodes(cal: FeedbackCalibration): HTMLElement[] 
   return items.filter((x): x is HTMLElement => x !== null);
 }
 
+export function renderPbrAssuranceNodes(rep: FleetPbrAssurance): HTMLElement[] {
+  const anchor = rep.audit_chain_anchor ? `Ascon-Hash256 #${rep.audit_chain_anchor.seq}` : "unanchored";
+  const head: HTMLElement[] = [
+    h("h3", {}, "PBR auxiliary regimes & Carbon-MRV operational ledger"),
+    h("p", { class: "muted" }, `${rep.disclaimer} (Audit anchor: ${anchor})`),
+  ];
+  if (!rep.nodes.length) {
+    return [...head, stateBox("empty", "No PBR auxiliary nodes recorded yet.")];
+  }
+  return [
+    ...head,
+    h("div", { class: "table-wrap" }, h("table", { class: "data", "data-testid": "pbr-assurance-table" },
+      h("thead", {}, h("tr", {},
+        h("th", {}, "Node"),
+        h("th", {}, "Hydraulic / pneumatic regime"),
+        h("th", {}, "Active / monitored (h)"),
+        h("th", {}, "Duty cycle"),
+        h("th", {}, "Trust-verified uptime"),
+        h("th", {}, "Mean CT current"),
+        h("th", {}, "Inspection guidance"))),
+      h("tbody", {}, ...rep.nodes.map((n) => h("tr", {},
+        h("td", {}, n.node_id),
+        h("td", {}, advisoryChip(n.pbr_regime.hypothesis === "nominal_pbr_auxiliary" ? "healthy" : n.pbr_regime.hypothesis)),
+        h("td", {}, `${fmtNumber(n.mrv_ledger.active_pumping_hours, 2)} / ${fmtNumber(n.mrv_ledger.monitored_window_hours, 2)}`),
+        h("td", {}, fmtPercent(n.mrv_ledger.duty_cycle_ratio, 1)),
+        h("td", {}, fmtPercent(n.mrv_ledger.trust_verified_uptime_ratio, 1)),
+        h("td", {}, n.energy_assurance.mean_active_current_a != null ? `${fmtNumber(n.energy_assurance.mean_active_current_a, 2)} A` : "—"),
+        h("td", {}, n.pbr_regime.recommended_inspection)))))),
+  ];
+}
+
 export function mountModels(root: HTMLElement): () => void {
   const live = h("section", { class: "card" });
+  const pbrBox = h("section", { class: "card" });
   const progBox = h("section", { class: "card" });
   const calBox = h("section", { class: "card" });
   const evalBox = h("section", { class: "card" });
-  root.append(h("h2", {}, "Analytic methods"), live, progBox, calBox, evalBox);
+  root.append(
+    h("div", { class: "page-head" },
+      h("span", { class: "page-idx" }, "06"),
+      h("h2", {}, "Analytic methods"),
+      infoTooltip("Shadow method comparison, PBR & Carbon-MRV assurance, trust-gated prognostics, and calibration.", "About analytic methods")),
+    live, pbrBox, progBox, calBox, evalBox);
 
   const loadLive = async () => {
     try {
@@ -114,11 +153,11 @@ export function mountModels(root: HTMLElement): () => void {
       replaceChildren(live, h("h3", {}, "Live data: how often each method flags trusted windows"),
         h("p", { class: "muted" }, r.note + " Only the primary method of a mode decides; the others are logged for comparison."),
         !modes.length ? stateBox("empty", "No trusted windows yet.")
-          : h("table", { class: "data" }, h("thead", {}, h("tr", {}, h("th", {}, "Mode"), h("th", {}, "Method"),
+          : h("div", { class: "table-wrap" }, h("table", { class: "data" }, h("thead", {}, h("tr", {}, h("th", {}, "Mode"), h("th", {}, "Method"),
             h("th", {}, "Evaluated"), h("th", {}, "Unavailable"), h("th", {}, "Flagged"), h("th", {}, "Flag rate"))),
             h("tbody", {}, ...modes.flatMap(([mode, ms]) => Object.entries(ms).map(([m, v]) => h("tr", {},
               h("td", {}, mode), h("td", {}, m), h("td", {}, String(v.evaluated)), h("td", {}, String(v.unavailable)),
-              h("td", {}, String(v.flagged)), h("td", {}, fmtPercent(v.flag_rate, 2))))))));
+              h("td", {}, String(v.flagged)), h("td", {}, fmtPercent(v.flag_rate, 2)))))))));
     } catch (e) {
       replaceChildren(live, stateBox("error", e instanceof ApiError ? e.message : "failed"));
     }
@@ -139,6 +178,15 @@ export function mountModels(root: HTMLElement): () => void {
       replaceChildren(calBox, ...renderCalibrationNodes(cal));
     } catch (e) {
       replaceChildren(calBox, stateBox("error", e instanceof ApiError ? e.message : "failed"));
+    }
+  };
+
+  const loadPbrAssurance = async () => {
+    try {
+      const rep = await api.get<FleetPbrAssurance>("/api/analytics/pbr-assurance");
+      replaceChildren(pbrBox, ...renderPbrAssuranceNodes(rep));
+    } catch (e) {
+      replaceChildren(pbrBox, stateBox("error", e instanceof ApiError ? e.message : "failed"));
     }
   };
 
@@ -172,14 +220,14 @@ export function mountModels(root: HTMLElement): () => void {
           methodComparisonTable(o.methods_steady, "Equipment methods on trusted STEADY windows (shadow comparison)"),
           h("p", {}, `CHECK_EQUIPMENT raised on sensor/transport faults: ${o.attribution_errors} · `
             + `on untrusted data: ${o.untrusted_check_equipment}`),
-          h("table", { class: "data" }, h("thead", {}, h("tr", {}, h("th", {}, "Scenario"), h("th", {}, "Messages"),
+          h("div", { class: "table-wrap" }, h("table", { class: "data" }, h("thead", {}, h("tr", {}, h("th", {}, "Scenario"), h("th", {}, "Messages"),
             h("th", {}, "Match expected"), h("th", {}, "Fault events detected"), h("th", {}, "Latency (s)"),
             h("th", {}, "Alerts"))),
             h("tbody", {}, ...rep.scenarios.map((sc) => h("tr", {}, h("td", { title: sc.description }, sc.name),
               h("td", {}, String(sc.messages)), h("td", {}, fmtPercent(sc.expected_match_rate, 1)),
               h("td", {}, `${sc.fault_events.filter((e) => e.detected).length}/${sc.fault_events.length}`),
               h("td", {}, sc.fault_events.map((e) => e.latency_s ?? "—").join(", ") || "—"),
-              h("td", {}, Object.entries(sc.alerts_opened).map(([k, v]) => `${k}:${v}`).join(" ") || "—"))))));
+              h("td", {}, Object.entries(sc.alerts_opened).map(([k, v]) => `${k}:${v}`).join(" ") || "—")))))));
       }
       if (r.state === "running") setTimeout(loadEval, 2000);
     } catch (e) {
@@ -187,6 +235,7 @@ export function mountModels(root: HTMLElement): () => void {
     }
   };
   void loadLive();
+  void loadPbrAssurance();
   void loadPrognostics();
   void loadCalibration();
   void loadEval();

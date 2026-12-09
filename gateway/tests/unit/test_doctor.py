@@ -42,7 +42,10 @@ def test_doctor_passes_healthy_subsystem_checks(lib, policy, pipeline, tmp_path:
     assert by_name["core_library"]["status"] == "ok"
     assert by_name["ascon_self_test"]["status"] == "ok"
     assert by_name["ascon_self_test"]["detail"]["observed"] == NIST_EMPTY_MSG_ASCON_HEX
+    assert by_name["policy"]["detail"]["steady_method"] == "zscore"
+    assert by_name["policy"]["detail"]["trust_score_threshold"] == 60
     assert by_name["database"]["status"] == "ok"
+    assert by_name["database"]["detail"]["foreign_keys"] is True
     assert by_name["database"]["detail"]["missing_indexes"] == []
     assert by_name["audit_anchors"]["status"] == "ok"
     assert by_name["storage_footprint"]["detail"]["windows_stored"] == 15

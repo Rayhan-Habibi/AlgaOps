@@ -7,13 +7,16 @@ import { store } from "../state/store";
 import { fmtNumber } from "../util/format";
 import { fmtDateTime } from "../util/time";
 import { h, replaceChildren, stateBox } from "../util/dom";
+import { infoTooltip } from "../components/tooltip";
 
 export function mountBaselines(root: HTMLElement): () => void {
   const list = h("section", { class: "card" });
   const capture = h("section", { class: "card" });
-  root.append(h("h2", {}, "Baselines"),
-    h("p", { class: "muted" }, "Baselines are built by the core only from windows it marked trusted and "
-      + "classified into the selected mode. Re-capture on the real pump before relying on equipment warnings."),
+  root.append(
+    h("div", { class: "page-head" },
+      h("span", { class: "page-idx" }, "05"),
+      h("h2", {}, "Baselines"),
+      infoTooltip("Baselines are built by the core only from trusted windows in the selected mode. Re-capture on the real pump before relying on equipment warnings.", "About baselines")),
     h("div", { class: "grid two" }, capture, list));
 
   const node = h("select", { "aria-label": "node" });
@@ -49,7 +52,7 @@ export function mountBaselines(root: HTMLElement): () => void {
         h("button", { class: "btn", onclick: async () => { await api.del(`/api/baselines/capture/${c.node_id}`); void load(); } }, "Cancel"))));
       replaceChildren(list, h("h3", {}, `Stored baselines (minimum ${r.min_samples} samples)`),
         !r.items.length ? stateBox("empty", "No baselines yet: without one, STEADY windows are NOT EVALUATED.")
-          : h("table", { class: "data", "data-testid": "baselines-table" },
+          : h("div", { class: "table-wrap" }, h("table", { class: "data", "data-testid": "baselines-table" },
             h("thead", {}, h("tr", {}, h("th", {}, "#"), h("th", {}, "Node"), h("th", {}, "Mode"), h("th", {}, "Status"),
               h("th", {}, "n"), h("th", {}, "Vibration mean ± std"), h("th", {}, "Created"), h("th", {}, ""))),
             h("tbody", {}, ...r.items.map((b) => h("tr", { class: b.status },
@@ -59,7 +62,7 @@ export function mountBaselines(root: HTMLElement): () => void {
               h("td", {}, fmtDateTime(b.created_ms)),
               h("td", {}, b.status !== "active"
                 ? h("button", { class: "btn", onclick: async () => { await api.post(`/api/baselines/${b.id}/activate`); void load(); } }, "Activate")
-                : h("button", { class: "btn", onclick: async () => { await api.post(`/api/baselines/${b.id}/retire`); void load(); } }, "Retire")))))));
+                : h("button", { class: "btn", onclick: async () => { await api.post(`/api/baselines/${b.id}/retire`); void load(); } }, "Retire"))))))));
     } catch (e) {
       replaceChildren(list, stateBox("error", e instanceof ApiError ? e.message : "failed"));
     }

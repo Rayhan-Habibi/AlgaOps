@@ -87,9 +87,13 @@ def cmd_verify(args) -> int:
     cfg = _cfg(args)
     lib, policy, db = _open(cfg)
     conn = db.connect_readonly()
-    conn.execute("BEGIN")
-    rep = verify_database(conn, Hasher(lib), cfg.resolve(cfg.storage.checkpoint_file))
-    conn.execute("COMMIT")
+    try:
+        conn.execute("BEGIN")
+        rep = verify_database(conn, Hasher(lib), cfg.resolve(cfg.storage.checkpoint_file))
+        conn.execute("COMMIT")
+    finally:
+        conn.close()
+        db.close()
     print(json.dumps(rep.to_dict(), indent=2))
     return 0 if rep.ok else 3
 
@@ -102,11 +106,15 @@ def cmd_export(args) -> int:
     out = Path(args.out) if args.out else cfg.resolve(cfg.storage.export_dir) / \
         f"algaops-evidence-{cfg.gateway_id}-{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}.zip"
     conn = db.connect_readonly()
-    man = build_bundle(conn, Hasher(lib), out, gateway_id=cfg.gateway_id,
-                       engine_version=lib.version, policy_hash=policy.hash,
-                       created_ms=time.time_ns() // 1_000_000,
-                       scope=ExportScope(args.node, args.since, args.until),
-                       checkpoint_file=cfg.resolve(cfg.storage.checkpoint_file))
+    try:
+        man = build_bundle(conn, Hasher(lib), out, gateway_id=cfg.gateway_id,
+                           engine_version=lib.version, policy_hash=policy.hash,
+                           created_ms=time.time_ns() // 1_000_000,
+                           scope=ExportScope(args.node, args.since, args.until),
+                           checkpoint_file=cfg.resolve(cfg.storage.checkpoint_file))
+    finally:
+        conn.close()
+        db.close()
     print(json.dumps({"file": str(out), "chain": man["chain"], "data_label": man["data_label"],
                       "verification": man["verification"]}, indent=2))
     return 0 if man["verification"]["ok"] else 3
@@ -225,10 +233,16 @@ def cmd_baseline(args) -> int:
     cfg = _cfg(args)
     setup_logging("WARNING")
     if args.action == "list":
-        lib, policy, db = _open(cfg)
-        for r in db.writer.execute("SELECT id, node_id, mode, status, n, created_ms FROM baselines "
-                                   "ORDER BY id"):
-            print(dict(r))
+        db_path = cfg.resolve(cfg.storage.db_path)
+        if not db_path.is_file():
+            return 0
+        conn = _open_ro_db(db_path)
+        try:
+            for r in conn.execute("SELECT id, node_id, mode, status, n, created_ms FROM baselines "
+                                  "ORDER BY id"):
+                print(dict(r))
+        finally:
+            conn.close()
         return 0
     with _writer(cfg) as pipe:
         if args.action == "import":
@@ -250,8 +264,15 @@ def cmd_policy(args) -> int:
 def _open_ro_db(db_path: Path):
     import sqlite3
 
-    conn = sqlite3.connect(f"{db_path.resolve().as_uri()}?mode=ro", uri=True, isolation_level=None)
+    conn = sqlite3.connect(
+        f"{db_path.resolve().as_uri()}?mode=ro",
+        uri=True,
+        isolation_level=None,
+        timeout=10.0,
+    )
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys=ON")
+    conn.execute("PRAGMA busy_timeout=10000")
     return conn
 
 
@@ -451,6 +472,12 @@ def main(argv: list[str] | None = None) -> int:
     pg.set_defaults(fn=cmd_prognostics)
     sub.add_parser("doctor", help="read-only operational subsystem health & preflight check").set_defaults(
         fn=cmd_doctor)
+    pa = sub.add_parser("pbr-assurance", help="read-only PBR auxiliary regimes & Carbon-MRV ledger")
+    pa.add_argument("--node", help="filter by node_id")
+    pa.add_argument("--hours", type=float, help="lookback window in hours anchored at latest window")
+    pa.add_argument("--voltage-v", type=float, help="explicit nominal AC voltage for conditional kWh estimate")
+    pa.add_argument("--power-factor", type=float, default=0.85)
+    pa.set_defaults(fn=cmd_pbr_assurance)
     args = p.parse_args(argv)
     try:
         return args.fn(args)

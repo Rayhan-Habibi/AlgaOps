@@ -304,3 +304,42 @@ export interface FeedbackCalibration {
     }[];
   };
 }
+
+export interface NodePbrAssurance {
+  node_id: string;
+  data_label: string;
+  windows_analyzed: number;
+  mrv_ledger: {
+    monitored_window_hours: number;
+    active_pumping_hours: number;
+    trusted_active_pumping_hours: number;
+    standby_off_hours: number;
+    duty_cycle_ratio: number | null;
+    trust_verified_uptime_ratio: number | null;
+  };
+  energy_assurance: {
+    status: string;
+    mean_active_current_a?: number | null;
+    estimated_active_kwh: number | null;
+    co2_savings_claimed: boolean;
+  };
+  pbr_regime: {
+    hypothesis: string;
+    confidence: string;
+    recommended_inspection: string;
+  };
+}
+
+export interface FleetPbrAssurance {
+  generated_ms: number;
+  read_only: boolean;
+  advisory_only: boolean;
+  trust_gated: boolean;
+  co2_savings_claimed: boolean;
+  data_label: string;
+  disclaimer: string;
+  audit_chain_anchor: { seq: number; hash: string; algorithm: string } | null;
+  pbr_context_enabled: boolean;
+  node_count: number;
+  nodes: NodePbrAssurance[];
+}

@@ -25,7 +25,7 @@ gateway stores, audits and serves it.
 | `storage/` | SQLite (WAL, `synchronous=FULL`), migrations, repositories, single-writer lock |
 | `api/` | FastAPI routes, SSE event bus, security headers (strict CSP), API token, static dashboard |
 | `export/` | evidence bundles, CSV / JSON-lines exports |
-| `analytics/` | labelled evaluation on simulator scenarios, metrics, method comparison, technician feedback calibration & dataset export (`feedback_calibration.py`), trust-gated edge prognostics (`prognostics.py`) |
+| `analytics/` | labelled evaluation, metrics, method comparison, feedback calibration (`feedback_calibration.py`), trust-gated prognostics (`prognostics.py`), PBR hydraulic/Carbon-MRV assurance (`pbr_assurance.py`) |
 | `doctor.py` | read-only subsystem health & deployment preflight diagnostics (C11 ABI, NIST Ascon KAT, SQLite WAL/indexes, audit checkpoint anchors, storage footprint) |
 | `sources/` | optional read-only PBR context from a CSV export (needs the owner's approval) |
 
@@ -43,6 +43,7 @@ algaops-gateway [--config ...] baseline list|import|activate # import/activate w
 algaops-gateway [--config ...] policy                        # effective policy and its hash
 algaops-gateway [--config ...] calibrate [--node ID] [--min-alerts N] [--dataset OUT.json]
 algaops-gateway [--config ...] prognostics [--node ID] [--hours H] [--max-windows N]
+algaops-gateway [--config ...] pbr-assurance [--node ID] [--hours H] [--voltage-v V]
 algaops-gateway [--config ...] doctor                        # read-only subsystem & audit anchor health check
 ```
 

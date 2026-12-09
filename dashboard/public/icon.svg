@@ -1,6 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="AlgaOps">
-  <rect width="64" height="64" rx="14" fill="#0f2d2a"/>
-  <path d="M14 44c6-14 12-20 18-20s12 6 18 20" fill="none" stroke="#5fd3a5" stroke-width="5" stroke-linecap="round"/>
-  <circle cx="32" cy="20" r="6" fill="#f2c14e"/>
-  <path d="M12 50h40" stroke="#5fd3a5" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="AlgaOps Edge Assurance">
+  <rect width="64" height="64" rx="12" fill="#111315"/>
+  <rect x="13" y="16" width="6" height="32" rx="3" fill="#0d9488" opacity="0.45"/>
+  <rect x="23" y="12" width="6" height="40" rx="3" fill="#14b8a6" opacity="0.72"/>
+  <rect x="33" y="16" width="6" height="32" rx="3" fill="#0d9488" opacity="0.45"/>
+  <path d="M10 38 L22 38 L27 24 L34 42 L39 32 L54 32" fill="none" stroke="#f7f7f5" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="51" cy="32" r="3.5" fill="#2dd4bf"/>
 </svg>

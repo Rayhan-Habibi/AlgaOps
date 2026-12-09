@@ -91,8 +91,8 @@ def run_doctor(
             "name": policy.meta.get("name"),
             "version": policy.meta.get("version"),
             "hash": policy.hash,
-            "steady_method": policy.effective.get("health.steady_method"),
-            "trust_score_threshold": policy.effective.get("trust.score_threshold"),
+            "steady_method": policy.effective.get("method.steady"),
+            "trust_score_threshold": policy.effective.get("trust.trust_score_threshold"),
         },
     })
 
