@@ -17,6 +17,8 @@ from ..analytics.feedback_calibration import (
 )
 from ..analytics.pbr_assurance import analyze_fleet_pbr_assurance
 from ..analytics.prognostics import analyze_fleet_prognostics
+from ..storage import repositories as repo
+from ..storage.database import now_ms
 from .server import AppContext, get_ctx, require_token
 
 log = logging.getLogger(__name__)
@@ -163,3 +165,13 @@ def pbr_assurance(
         power_factor=power_factor,
         pbr_snapshot=pbr_snap,
     )
+
+
+@router.get("/fault-summary")
+def fault_summary(
+    ctx: AppContext = Depends(get_ctx),
+    hours: int = Query(24, ge=1, le=720),
+    node_id: str | None = None,
+) -> dict:
+    since_ms = now_ms() - int(hours) * 3_600_000
+    return repo.fault_summary(ctx.db.reader(), since_ms=since_ms, node_id=node_id)

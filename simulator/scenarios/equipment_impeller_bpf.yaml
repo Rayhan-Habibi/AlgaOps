@@ -1,0 +1,11 @@
+schema: algaops.scenario.v1
+name: equipment_impeller_bpf
+description: |
+  Trusted STEADY telemetry with synthetic impeller blade-pass frequency (Z * 1X) spike
+  from partial blade fouling/vane obstruction. Expected: CHECK_EQUIPMENT with IMPELLER_BPF top-1.
+seed: 2105
+spectral: true
+baseline: baseline_spectral_modes
+duration_windows: 180
+equipment_faults:
+  - {type: impeller_bpf, start: 80, end: 180, factor: 2.3, ramp_windows: 15}

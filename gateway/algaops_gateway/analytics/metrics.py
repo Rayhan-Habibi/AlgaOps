@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from collections import Counter, defaultdict
+from dataclasses import asdict, dataclass, field
 
 
 @dataclass
@@ -71,3 +72,48 @@ def latency_stats(values: list[float]) -> dict:
         return v[min(len(v) - 1, int(round(p * (len(v) - 1))))]
     return {"n": len(v), "mean": rnd(sum(v) / len(v), 3), "p50": rnd(pct(0.5), 3),
             "p95": rnd(pct(0.95), 3), "max": rnd(v[-1], 3)}
+
+
+@dataclass
+class FaultConfusion:
+    """Multi-class evaluation metrics for C11 fault-signature hypotheses."""
+    evaluated: int = 0
+    top1_hits: int = 0
+    top3_hits: int = 0
+    untrusted_with_hypotheses: int = 0
+    per_code: dict[str, Confusion] = field(default_factory=lambda: defaultdict(Confusion))
+    matrix: dict[str, Counter] = field(default_factory=lambda: defaultdict(Counter))
+
+    def add(self, actual_code: str, predicted_codes: list[str]) -> None:
+        self.evaluated += 1
+        top1 = predicted_codes[0] if predicted_codes else "NONE"
+        self.matrix[actual_code][top1] += 1
+        if top1 == actual_code:
+            self.top1_hits += 1
+        if actual_code in predicted_codes[:3]:
+            self.top3_hits += 1
+        codes = {actual_code} | ({top1} if top1 != "NONE" else set())
+        for c in codes:
+            self.per_code[c].add(top1 == c, actual_code == c)
+
+    def merge(self, other: FaultConfusion) -> None:
+        self.evaluated += other.evaluated
+        self.top1_hits += other.top1_hits
+        self.top3_hits += other.top3_hits
+        self.untrusted_with_hypotheses += other.untrusted_with_hypotheses
+        for c, conf in other.per_code.items():
+            self.per_code[c].merge(conf)
+        for actual, cnt in other.matrix.items():
+            self.matrix[actual].update(cnt)
+
+    def as_dict(self) -> dict:
+        return {
+            "evaluated": self.evaluated,
+            "top1_hits": self.top1_hits,
+            "top3_hits": self.top3_hits,
+            "top1_accuracy": rnd(ratio(self.top1_hits, self.evaluated)),
+            "top3_accuracy": rnd(ratio(self.top3_hits, self.evaluated)),
+            "untrusted_with_hypotheses": self.untrusted_with_hypotheses,
+            "per_code": {k: v.as_dict() for k, v in sorted(self.per_code.items())},
+            "matrix": {k: dict(v) for k, v in sorted(self.matrix.items())},
+        }

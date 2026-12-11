@@ -41,8 +41,10 @@ from .diagnostics.baseline_manager import (
     BaselineCapture,
     baseline_to_stats,
     mode_index,
+    spec_baseline_to_stats,
     stats_json,
     stats_to_baseline,
+    stats_to_spec_baseline,
 )
 from .diagnostics.decision import DecisionRecord
 from .diagnostics.feedback import validate_feedback
@@ -267,6 +269,13 @@ class Pipeline:
                 eng.set_baseline(stats_to_baseline(json.loads(b["stats_json"]), int(b["id"])))
             except Exception:
                 log.exception("active baseline %s rejected by the core", b["id"])
+            if b.get("spec_baseline_json"):
+                try:
+                    eng.set_spec_baseline(
+                        stats_to_spec_baseline(json.loads(b["spec_baseline_json"]))
+                    )
+                except Exception:
+                    log.exception("active spectral baseline %s rejected by the core", b["id"])
         self.engines[node_id] = eng
         return eng
 
@@ -404,12 +413,15 @@ class Pipeline:
                                                  latency_ms=core_decision_ms)
                 if d.missing_count:
                     repo.insert_gap(tx, node, nw.boot_id, nw.seq, int(d.missing_count), decided)
+                hyps = rec.doc.get("fault_hypotheses") or []
                 ev = self.chain.append(tx, "window.diagnosed", decided, node, {
                     "window_id": window_id, "window_digest": record_digest,
                     "payload_digest": raw_digest, "decision_id": diag_id,
                     "decision_digest": decision_digest, "boot_id": nw.boot_id,
                     "node_seq": nw.seq, "outcome": rec.outcome, "trust_score": rec.doc["trust"]["score"],
                     "flags": rec.doc["trust"]["flags"], "mode": rec.mode,
+                    "hyp_status": rec.doc.get("hyp_status", "SKIPPED"),
+                    "top_fault_code": hyps[0]["code"] if hyps else None,
                     "data_source": nw.source, "policy_hash": self.policy.hash})
                 repo.set_diagnostic_audit_seq(tx, diag_id, ev.seq)
                 alert_info = self._alerts(tx, rec, diag_id, decided)
@@ -507,6 +519,8 @@ class Pipeline:
             "flags": d["trust"]["flags"], "mode": d["mode"], "method": d["method"],
             "seq": d["seq"], "timestamp_ms": d["timestamp_ms"], "received_ms": d["received_ms"],
             "data_source": d["data_source"], "features": d["features"],
+            "hyp_status": d.get("hyp_status", "SKIPPED"),
+            "fault_hypotheses": d.get("fault_hypotheses", []),
             "reason": d["reason"][:300], "alert_event": d["alert"]["event"]}
         if latencies is not None:
             payload["latencies"] = latencies
@@ -720,24 +734,31 @@ class Pipeline:
             log.warning("baseline capture for %s failed: %s", s.node_id, exc)
             self.events.publish("baseline", {"node_id": s.node_id, "error": str(exc)})
             return
+        spec_bl = self.capture.finish_spec(s, self.min_baseline_samples)
+        spec_stats = spec_baseline_to_stats(spec_bl) if spec_bl is not None else None
         stats = baseline_to_stats(bl)
         source = {"kind": "capture", "first_seq": s.first_seq, "last_seq": s.last_seq,
-                  "accepted": s.accepted, "skipped_untrusted": s.skipped_untrusted,
+                  "accepted": s.accepted, "spec_accepted": s.spec_accepted,
+                  "skipped_untrusted": s.skipped_untrusted,
                   "skipped_other_mode": s.skipped_mode, "started_ms": s.started_ms}
-        bid = self._store_baseline(s.node_id, stats, source, "baseline.captured")
+        bid = self._store_baseline(s.node_id, stats, source, "baseline.captured",
+                                   spec_stats=spec_stats)
         if getattr(s, "auto_activate", False):
             self._activate(bid)
 
     def _store_baseline(self, node_id: str, stats: dict[str, Any], source: dict[str, Any],
-                        etype: str) -> int:
+                        etype: str, spec_stats: dict[str, Any] | None = None) -> int:
         sj = stats_json(stats)
         sd = self.hasher.hexdigest(sj.encode("utf-8"))
+        spj = stats_json(spec_stats) if spec_stats is not None else None
         ts = self.clock()
         with self.db.transaction() as tx:
-            bid = repo.insert_baseline(tx, node_id, stats["mode"], ts, stats["n"], sj, sd, source)
+            bid = repo.insert_baseline(tx, node_id, stats["mode"], ts, stats["n"], sj, sd, source,
+                                       spec_baseline_json=spj)
             self.chain.append(tx, etype, ts, node_id, {
                 "baseline_id": bid, "stats_digest": sd, "mode": stats["mode"], "n": stats["n"],
-                "features": stats["features"], "source": source})
+                "features": stats["features"], "has_spec_baseline": spj is not None,
+                "source": source})
         self.chain.commit()
         self.events.publish("baseline", {"node_id": node_id, "baseline_id": bid,
                                          "status": "candidate", "mode": stats["mode"]})
@@ -749,14 +770,23 @@ class Pipeline:
             raise KeyError(f"baseline {baseline_id} not found")
         stats = json.loads(b["stats_json"])
         cbl = stats_to_baseline(stats, baseline_id)
+        csb = (
+            stats_to_spec_baseline(json.loads(b["spec_baseline_json"]))
+            if b.get("spec_baseline_json")
+            else None
+        )
         ts = self.clock()
         with self.db.transaction() as tx:
             retired = repo.activate_baseline(tx, baseline_id, ts)
             self.chain.append(tx, "baseline.activated", ts, b["node_id"], {
                 "baseline_id": baseline_id, "stats_digest": b["stats_digest"],
-                "mode": b["mode"], "retired": retired})
+                "mode": b["mode"], "retired": retired,
+                "has_spec_baseline": csb is not None})
         self.chain.commit()
-        self._engine(b["node_id"]).set_baseline(cbl)
+        eng = self._engine(b["node_id"])
+        eng.set_baseline(cbl)
+        if csb is not None:
+            eng.set_spec_baseline(csb)
         self.events.publish("baseline", {"node_id": b["node_id"], "baseline_id": baseline_id,
                                          "status": "active", "mode": b["mode"]})
         return {"baseline_id": baseline_id, "retired": retired}
@@ -777,7 +807,10 @@ class Pipeline:
                     "mode": b["mode"]})
             p.chain.commit()
             if b["status"] == "active":
-                p._engine(b["node_id"]).clear_baseline(mode_index(b["mode"]))
+                eng = p._engine(b["node_id"])
+                eng.clear_baseline(mode_index(b["mode"]))
+                if b["mode"] == "STEADY":
+                    eng.clear_spec_baseline()
             return {"baseline_id": baseline_id, "status": "retired"}
         return self.call(fn)
 
@@ -798,8 +831,9 @@ class Pipeline:
         return self.call(fn)
 
     def record_feedback(self, alert_id: int, verdict: str, note: str | None,
-                        technician: str | None) -> dict[str, Any]:
-        fb = validate_feedback(alert_id, verdict, note, technician)
+                        technician: str | None,
+                        confirmed_fault_code: str | None = None) -> dict[str, Any]:
+        fb = validate_feedback(alert_id, verdict, note, technician, confirmed_fault_code)
 
         def fn(p: Pipeline):
             alert = p.db.writer.execute("SELECT node_id FROM alerts WHERE id = ?",
@@ -808,12 +842,23 @@ class Pipeline:
                 raise KeyError(f"alert {fb.alert_id} not found")
             ts = p.clock()
             with p.db.transaction() as tx:
-                fid = repo.insert_feedback(tx, fb.alert_id, fb.verdict, fb.note, fb.technician, ts)
-                p.chain.append(tx, "feedback.recorded", ts, alert["node_id"], {
+                fid = repo.insert_feedback(tx, fb.alert_id, fb.verdict, fb.note, fb.technician, ts,
+                                           confirmed_fault_code=fb.confirmed_fault_code)
+                body: dict[str, Any] = {
                     "feedback_id": fid, "alert_id": fb.alert_id, "verdict": fb.verdict,
-                    "note": fb.note, "technician": fb.technician})
+                    "note": fb.note, "technician": fb.technician,
+                }
+                if fb.confirmed_fault_code is not None:
+                    body["confirmed_fault_code"] = fb.confirmed_fault_code
+                p.chain.append(tx, "feedback.recorded", ts, alert["node_id"], body)
             p.chain.commit()
             p.events.publish("alert", {"node_id": alert["node_id"], "event": "feedback",
-                                       "alert_id": fb.alert_id, "verdict": fb.verdict})
-            return {"feedback_id": fid, "alert_id": fb.alert_id, "verdict": fb.verdict}
+                                       "alert_id": fb.alert_id, "verdict": fb.verdict,
+                                       "confirmed_fault_code": fb.confirmed_fault_code})
+            res: dict[str, Any] = {
+                "feedback_id": fid, "alert_id": fb.alert_id, "verdict": fb.verdict,
+            }
+            if fb.confirmed_fault_code is not None:
+                res["confirmed_fault_code"] = fb.confirmed_fault_code
+            return res
         return self.call(fn)

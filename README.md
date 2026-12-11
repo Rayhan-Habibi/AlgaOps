@@ -272,7 +272,7 @@ Hasil `algaops-gateway evaluate --full` pada 19 skenario buatan tim. Angka ini m
 
 - **Tanpa sensor arus (CT), tidak ada pemeriksaan silang.** CT bersifat opsional dan nonaktif secara default. Akselerometer yang terlepas dapat terbaca sebagai pompa mati dengan status `NORMAL`.
 - **Kesalahan kalibrasi sensor** tidak dapat dibedakan dari perubahan kondisi peralatan.
-- **Fitur spektral** tersedia di inti C, tetapi belum dikirim firmware dan belum memengaruhi keputusan.
+- **Fitur spektral & hipotesis gangguan (v2.1.0 / ABI v3):** Ekstraksi spektral FFT 1024-sampel (`telemetry_window.v2`) dan 9 aturan hipotesis inspeksi fisika telah diimplementasikan di inti C11, firmware host-tested, gateway, dan dashboard (terverifikasi pada Tier E1–E3 / TKT 2). Karena keterbatasan sampling 800 Hz ADXL345 (Nyquist 400 Hz), sistem tidak melakukan demodulasi selubung bantalan (2–20 kHz) dan keyakinan `BEARING_SUSPECT` dibatasi ketat `<= 50%`. Lihat [panduan hipotesis gangguan](docs/fault-signatures-guide.md).
 - **Self-test ADXL345** hanya berjalan saat boot, belum terjadwal.
 - **Sensor macet** terdeteksi hanya jika nilainya berulang persis; suhu macet butuh sekitar 21 menit.
 - **Spike** ditandai untuk suhu. Lonjakan getaran tunggal yang masih dalam rentang sensor tidak ditandai sebagai gangguan sensor.

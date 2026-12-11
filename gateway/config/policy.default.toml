@@ -90,3 +90,44 @@ min_samples = 30
 [alert]
 confirm_windows = 3
 clear_windows = 5
+
+[spectral]
+enabled = true
+f1_min_hz = 20.0                 # 1x shaft search lower bound (1200 RPM)
+f1_max_hz = 60.0                 # 1x shaft search upper bound (3600 RPM)
+f1_min_snr = 4.0                 # peak / median ratio required for valid 1x
+harm_halfwidth_bins = 2          # +/- FFT bins around harmonic peaks
+line_hz = 50.0                   # AC mains frequency (50 Hz Indonesia)
+hf_lo_hz = 200.0                 # high-frequency broadband lower edge (up to 0.4*fs = 320 Hz)
+axial_axis = 0                   # 0=X, 1=Y, 2=Z — record sensor mounting orientation!
+
+[fault]
+enabled = true
+require_equipment_outcome = true
+min_confidence = 0.30
+impeller_blades = 0              # 0 disables BPF until blade count is configured
+bearing_conf_cap = 0.50          # 800 Hz bandwidth cap (PROP-009 honest limitation)
+unbalance.e1_lo = 0.60
+unbalance.e1_hi = 0.85
+unbalance.r21_hi = 0.50
+unbalance.r21_lo = 0.30
+misalignment.r21_lo = 0.80
+misalignment.r21_hi = 1.50
+misalignment.ar1_lo = 0.60
+misalignment.ar1_hi = 1.00
+looseness.harm_lo = 0.35
+looseness.harm_hi = 0.80
+cavitation.nonsync_lo = 0.35
+cavitation.nonsync_hi = 0.60
+cavitation.kurt_lo = 4.0
+cavitation.kurt_hi = 6.0
+bpf.base_lo = 1.5
+bpf.base_hi = 3.0
+electrical.r2lf_lo = 0.40
+electrical.r2lf_hi = 1.00
+overload.cur_z_lo = 1.5
+overload.cur_z_hi = 2.5
+overload.vib_z_max = 1.5
+thermal.margin_c = 5.0
+bearing.hf_lo = 2.0
+bearing.hf_hi = 4.0

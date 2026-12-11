@@ -25,6 +25,7 @@ from ..core.libalgaops import (
     HAS_RECEIVED,
     HAS_SAMPLE_COUNTS,
     HAS_SELF_TEST,
+    HAS_SPECTRAL,
     HAS_TIME_SYNC,
     HAS_TIMING,
     MAX_BANDS,
@@ -34,6 +35,8 @@ from ..core.libalgaops import (
 )
 
 SCHEMA_ID = "algaops.telemetry_window.v1"
+SCHEMA_ID_V2 = "algaops.telemetry_window.v2"
+SUPPORTED_SCHEMAS = (SCHEMA_ID, SCHEMA_ID_V2)
 MAX_PAYLOAD_BYTES = 8192
 NODE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$")
 SOURCES = ("hardware", "simulator", "replay")
@@ -43,10 +46,15 @@ U63_MAX = (1 << 63) - 1
 TOP_KEYS = {
     "schema", "node_id", "boot_id", "seq", "t_start_ms", "t_end_ms", "window_ms", "time_synced",
     "sample_rate_hz", "samples_expected", "samples_valid", "vib", "temp_c", "current_a",
-    "self_test", "faults", "fw", "source", "health",
+    "spec", "self_test", "faults", "fw", "source", "health",
 }
 REQUIRED = ("schema", "node_id", "boot_id", "seq", "t_end_ms", "vib", "temp_c", "source")
 VIB_KEYS = {"rms_g", "rms_axis_g", "p2p_g", "band_rms_g", "bands_hz"}
+SPEC_REQUIRED = (
+    "f1_hz", "a1x_g", "a2x_g", "a3x_g", "aharm_g", "asub_g",
+    "a2lf_g", "hf_g", "nonsync_ratio", "kurtosis", "flags",
+)
+SPEC_KEYS = set(SPEC_REQUIRED) | {"abpf_g", "crest"}
 HEALTH_KEYS = {"i2c_errors", "ow_crc_errors", "fifo_overruns", "queue_depth", "dropped_windows",
                "rssi_dbm", "uptime_s", "reconnects"}
 
@@ -84,6 +92,7 @@ class NormalizedWindow:
     faults: list[str] = field(default_factory=list)
     fw: str | None = None
     health: dict[str, int] | None = None
+    spec: dict[str, Any] | None = None
 
     @property
     def fault_bits(self) -> int:
@@ -96,8 +105,26 @@ class NormalizedWindow:
         """Canonical, JSON-safe record (NaN -> None) stored and hashed."""
         def flist(v):
             return None if v is None else [finite_or_none(x) for x in v]
-        return {
-            "schema": SCHEMA_ID,
+        spec_rec = None
+        if self.spec is not None:
+            sp = self.spec
+            spec_rec = {
+                "f1_hz": finite_or_none(sp.get("f1_hz")),
+                "a1x_g": flist(sp.get("a1x_g")),
+                "a2x_g": flist(sp.get("a2x_g")),
+                "a3x_g": finite_or_none(sp.get("a3x_g")),
+                "aharm_g": finite_or_none(sp.get("aharm_g")),
+                "asub_g": finite_or_none(sp.get("asub_g")),
+                "a2lf_g": finite_or_none(sp.get("a2lf_g")),
+                "abpf_g": finite_or_none(sp.get("abpf_g")),
+                "hf_g": finite_or_none(sp.get("hf_g")),
+                "nonsync_ratio": finite_or_none(sp.get("nonsync_ratio")),
+                "kurtosis": finite_or_none(sp.get("kurtosis")),
+                "crest": finite_or_none(sp.get("crest")),
+                "flags": int(sp.get("flags", 0)),
+            }
+        rec: dict[str, Any] = {
+            "schema": SCHEMA_ID_V2 if spec_rec is not None else SCHEMA_ID,
             "node_id": self.node_id,
             "boot_id": self.boot_id,
             "seq": self.seq,
@@ -123,6 +150,9 @@ class NormalizedWindow:
             "fw": self.fw,
             "health": self.health,
         }
+        if spec_rec is not None:
+            rec["spec"] = spec_rec
+        return rec
 
     @classmethod
     def from_record(cls, rec: dict[str, Any]) -> NormalizedWindow:
@@ -132,6 +162,24 @@ class NormalizedWindow:
 
         def fl(v):
             return None if v is None else [f(x) for x in v]
+        sp_in = rec.get("spec")
+        spec_out = None
+        if isinstance(sp_in, dict):
+            spec_out = {
+                "f1_hz": f(sp_in.get("f1_hz")),
+                "a1x_g": fl(sp_in.get("a1x_g")) or [math.nan, math.nan, math.nan],
+                "a2x_g": fl(sp_in.get("a2x_g")) or [math.nan, math.nan, math.nan],
+                "a3x_g": f(sp_in.get("a3x_g")),
+                "aharm_g": f(sp_in.get("aharm_g")),
+                "asub_g": f(sp_in.get("asub_g")),
+                "a2lf_g": f(sp_in.get("a2lf_g")),
+                "abpf_g": f(sp_in.get("abpf_g")),
+                "hf_g": f(sp_in.get("hf_g")),
+                "nonsync_ratio": f(sp_in.get("nonsync_ratio")),
+                "kurtosis": f(sp_in.get("kurtosis")),
+                "crest": f(sp_in.get("crest")),
+                "flags": int(sp_in.get("flags", 0)),
+            }
         return cls(
             node_id=rec["node_id"], boot_id=int(rec["boot_id"]), seq=int(rec["seq"]),
             t_end_ms=int(rec["t_end_ms"]), received_ms=int(rec["received_ms"]),
@@ -145,7 +193,7 @@ class NormalizedWindow:
             bands_hz=rec.get("bands_hz"), temp_c=f(rec.get("temp_c")),
             current_present=bool(rec.get("current_present")), current_a=f(rec.get("current_a")),
             self_test=rec.get("self_test"), faults=list(rec.get("faults") or []),
-            fw=rec.get("fw"), health=rec.get("health"))
+            fw=rec.get("fw"), health=rec.get("health"), spec=spec_out)
 
     def to_c(self) -> AlgaWindow:
         w = AlgaWindow()
@@ -188,6 +236,26 @@ class NormalizedWindow:
             presence |= HAS_TIME_SYNC
         w.node_fault_flags = self.fault_bits
         presence |= HAS_NODE_FAULTS
+        if self.spec is not None:
+            sp = self.spec
+            w.spec.f1_hz = float(sp.get("f1_hz", math.nan))
+            a1 = sp.get("a1x_g") or [math.nan, math.nan, math.nan]
+            a2 = sp.get("a2x_g") or [math.nan, math.nan, math.nan]
+            for i in range(3):
+                w.spec.a1x_g[i] = float(a1[i])
+                w.spec.a2x_g[i] = float(a2[i])
+            w.spec.a3x_g = float(sp.get("a3x_g", math.nan))
+            w.spec.aharm_g = float(sp.get("aharm_g", math.nan))
+            w.spec.asub_g = float(sp.get("asub_g", math.nan))
+            w.spec.a2lf_g = float(sp.get("a2lf_g", math.nan))
+            w.spec.abpf_g = float(sp.get("abpf_g", math.nan))
+            w.spec.hf_g = float(sp.get("hf_g", math.nan))
+            w.spec.nonsync_ratio = float(sp.get("nonsync_ratio", math.nan))
+            w.spec.kurtosis = float(sp.get("kurtosis", math.nan))
+            crest = sp.get("crest", math.nan)
+            w.spec.crest = 0.0 if (crest is None or (isinstance(crest, float) and math.isnan(crest))) else float(crest)
+            w.spec.flags = int(sp.get("flags", 0))
+            presence |= HAS_SPECTRAL
         w.presence = presence
         return w
 
@@ -243,8 +311,10 @@ def parse_telemetry(raw: bytes, received_ms: int, topic_node_id: str | None = No
     missing = [k for k in REQUIRED if k not in doc]
     if missing:
         raise PayloadError(f"missing required field(s): {', '.join(missing)}", node)
-    if doc["schema"] != SCHEMA_ID:
-        raise PayloadError(f"unsupported schema {doc['schema']!r} (expected {SCHEMA_ID})", node)
+    if doc["schema"] not in SUPPORTED_SCHEMAS:
+        raise PayloadError(f"unsupported schema {doc['schema']!r} (expected {SUPPORTED_SCHEMAS})", node)
+    if doc["schema"] == SCHEMA_ID and "spec" in doc:
+        raise PayloadError("unexpected field(s): spec (requires telemetry_window.v2)", node)
     if not isinstance(nid, str) or not NODE_ID_RE.match(nid):
         raise PayloadError("field 'node_id' is invalid", node)
     if topic_node_id is not None and nid != topic_node_id:
@@ -313,6 +383,32 @@ def parse_telemetry(raw: bytes, received_ms: int, topic_node_id: str | None = No
     if "current_a" in doc:
         w.current_present = True
         w.current_a = _measurement(doc["current_a"], "current_a", node)
+    if "spec" in doc:
+        sp = doc["spec"]
+        if not isinstance(sp, dict):
+            raise PayloadError("field 'spec' must be an object", node)
+        extra_sp = set(sp) - SPEC_KEYS
+        if extra_sp:
+            raise PayloadError(f"unexpected spec field(s): {', '.join(sorted(extra_sp))}", node)
+        miss_sp = [k for k in SPEC_REQUIRED if k not in sp]
+        if miss_sp:
+            raise PayloadError(f"missing required spec field(s): {', '.join(miss_sp)}", node)
+        sp_flags = _int(sp, "flags", 0, U32_MAX, node)
+        w.spec = {
+            "f1_hz": _measurement(sp["f1_hz"], "spec.f1_hz", node),
+            "a1x_g": _triple(sp["a1x_g"], "spec.a1x_g", node),
+            "a2x_g": _triple(sp["a2x_g"], "spec.a2x_g", node),
+            "a3x_g": _measurement(sp["a3x_g"], "spec.a3x_g", node),
+            "aharm_g": _measurement(sp["aharm_g"], "spec.aharm_g", node),
+            "asub_g": _measurement(sp["asub_g"], "spec.asub_g", node),
+            "a2lf_g": _measurement(sp["a2lf_g"], "spec.a2lf_g", node),
+            "abpf_g": _measurement(sp.get("abpf_g"), "spec.abpf_g", node),
+            "hf_g": _measurement(sp["hf_g"], "spec.hf_g", node),
+            "nonsync_ratio": _measurement(sp["nonsync_ratio"], "spec.nonsync_ratio", node),
+            "kurtosis": _measurement(sp["kurtosis"], "spec.kurtosis", node),
+            "crest": _measurement(sp.get("crest"), "spec.crest", node) if "crest" in sp else 0.0,
+            "flags": sp_flags,
+        }
     if "self_test" in doc:
         if doc["self_test"] not in SELF_TEST:
             raise PayloadError(f"field 'self_test' must be one of {tuple(SELF_TEST)}", node)

@@ -15,6 +15,9 @@ from ..core.libalgaops import (
     ALERT_EVENTS,
     DECISION_KINDS,
     FEATURES,
+    HYP_STATUS,
+    MAX_EVIDENCE,
+    MAX_HYPOTHESES,
     METHOD_STATUS,
     METHODS,
     MODES,
@@ -80,6 +83,24 @@ class DecisionRecord:
             methods[name] = entry
         primary = METHODS[d.primary_method] if 0 <= d.primary_method < len(METHODS) else None
         decided_by = METHODS[d.decided_by] if 0 <= d.decided_by < len(METHODS) else None
+        hyp_status = HYP_STATUS[d.hyp_status] if 0 <= d.hyp_status < len(HYP_STATUS) else "SKIPPED"
+        fault_hypotheses: list[dict[str, Any]] = []
+        if bool(d.is_trusted) and hyp_status == "OK":
+            n_h = max(0, min(int(d.n_hypotheses), MAX_HYPOTHESES))
+            for idx in range(n_h):
+                h = d.hyp[idx]
+                ev: dict[str, float | None] = {}
+                n_ev = max(0, min(int(h.n_evidence), MAX_EVIDENCE))
+                for j in range(n_ev):
+                    ev_key = lib.raw.algaops_evidence_str(int(h.evidence_id[j])).decode("utf-8")
+                    ev[ev_key] = finite_or_none(h.evidence_val[j])
+                fault_hypotheses.append({
+                    "code": lib.raw.algaops_fault_code_str(int(h.code)).decode("utf-8"),
+                    "component": lib.raw.algaops_component_str(int(h.component)).decode("utf-8"),
+                    "confidence": round(float(h.confidence), 4),
+                    "evidence": ev,
+                    "action": lib.raw.algaops_fault_action_str(int(h.code)).decode("utf-8"),
+                })
         doc = {
             "schema": SCHEMA_ID,
             "kind": DECISION_KINDS[d.kind] if 0 <= d.kind < len(DECISION_KINDS) else "window",
@@ -107,6 +128,8 @@ class DecisionRecord:
             "baseline_id": int(d.baseline_id) or None,
             "features": features,
             "methods": methods,
+            "hyp_status": hyp_status,
+            "fault_hypotheses": fault_hypotheses,
             "alert": {
                 "event": ALERT_EVENTS[d.alert_event] if 0 <= d.alert_event < 4 else "NONE",
                 "kind": _outcome(d.alert_kind),

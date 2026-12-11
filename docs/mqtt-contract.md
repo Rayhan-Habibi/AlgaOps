@@ -5,7 +5,7 @@ subscribes.  There is no command topic: nothing can be switched over MQTT.
 
 | Topic | Direction | QoS | Retained | Payload schema |
 |---|---|---|---|---|
-| `algaops/v1/nodes/<node_id>/telemetry` | node -> gateway | 1 | no | [`telemetry_window.v1`](../schemas/telemetry_window.v1.schema.json) |
+| `algaops/v1/nodes/<node_id>/telemetry` | node -> gateway | 1 | no | [`telemetry_window.v1`](../schemas/telemetry_window.v1.schema.json) or [`telemetry_window.v2`](../schemas/telemetry_window.v2.schema.json) |
 | `algaops/v1/nodes/<node_id>/status` | node -> gateway (and last will) | 1 | yes | [`node_status.v1`](../schemas/node_status.v1.schema.json) |
 
 `node_id`: `^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$`, identical in the topic and the
@@ -62,7 +62,24 @@ id, firmware, uptime, RSSI, buffer depth, dropped windows, self-test result,
 sensor flags and reset reason.  The last will publishes `offline`.  Status is
 informational: it never changes a diagnostic decision.
 
-## Versioning
+## Versioning & `telemetry_window.v2` Spectral Summary
 
-A breaking payload change gets a new schema id and topic prefix
-(`algaops/v2/...`); v1 stays readable during migration.
+The gateway accepts both `algaops.telemetry_window.v1` and `algaops.telemetry_window.v2`
+on the same read-only `algaops/v1/nodes/<node_id>/telemetry` topic.
+`telemetry_window.v2` adds a single optional compact `"spec"` object computed on-node
+by the shared C11 `features_spectral_summary()` (1024-sample Hann FFT at 800 Hz, skipped
+automatically on gapped/overrun windows):
+
+```json
+"spec": {
+  "f1_hz": 48.33, "a1x_g": [0.04, 0.31, 0.28], "a2x_g": [0.01, 0.03, 0.02],
+  "a3x_g": 0.012, "aharm_g": 0.015, "asub_g": 0.008, "a2lf_g": 0.011,
+  "abpf_g": 0.014, "hf_g": 0.025, "nonsync_ratio": 0.14,
+  "kurtosis": 3.05, "crest": 2.91, "flags": 3
+}
+```
+
+Diagnostic events ([`diagnostic_event.v2`](../schemas/diagnostic_event.v2.schema.json)) carry
+`hyp_status` (`SKIPPED` | `UNAVAILABLE` | `OK`) and ranked `fault_hypotheses` (strictly
+empty whenever `trust.trusted == false`, preserving `PROP-002`).  A breaking topic change
+will increment the topic prefix (`algaops/v2/...`).

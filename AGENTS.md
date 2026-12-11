@@ -47,10 +47,10 @@
 - **Strict Hardware Safety Lock (Stage 4B Locked):**
   - Never power physical boards, flash ESP32, wire sensors, solder, clamp CTs on AC mains, or claim physical test results without explicit written PO + Lab Safety authorization (`ALGAOPS_STAGE4B_BLOCKER_TRACKER.md`).
 - **Frozen Reference Artifacts (SHA-256 Must Remain Bit-Identical Unless PO Authorizes Regeneration):**
-  - `var/eval/full_evaluation.json`: `826D72A44C3CA6226F7778874089639CEF929A87EA090E2D0C88CD1D3DB04A22`
-  - `firmware/esp32-sensor-node/build/algaops_sensor_node.bin`: `DFDBFF27D20A0FB7EDA59646ADFD884BF09002306DE2BA9AE294F30259158456`
-  - `algaops-assurance/libalgaops_aarch64_glibc.so`: `EFF99589D92AC58AB99C62D9A85F96EC984269C32535646C4801663EAC68BA65`
-  - `algaops-assurance/libalgaops_x86_64_glibc.so`: `553417C840B81FBED9467BB5591EE9552AF3CADCAB2C73E9666CE49B7876F54E`
+  - `var/eval/full_evaluation.json` (v2.1.0, 29 scenarios): `85B6A080752B4531647EEE9667426A4A2DA5840956C4A3DC7FFE1555E6D66A96`
+  - `firmware/esp32-sensor-node/build/algaops_sensor_node.bin` (v2.0.0 pre-flash; rebuild with ESP-IDF v5.4 for v2.1.0 spectral emission): `DFDBFF27D20A0FB7EDA59646ADFD884BF09002306DE2BA9AE294F30259158456`
+  - `algaops-assurance/libalgaops_aarch64_glibc.so` (v2.1.0 ABI v3, 54 symbols): `315CB77663EB3F2FF875575DBFF008EE1D3A24376954465471FAE99C95B43986`
+  - `algaops-assurance/libalgaops_x86_64_glibc.so` (v2.1.0 ABI v3, 54 symbols): `7AC34FE2160C177F81D2D7B0A894301D65DD6A12C35240A12A1B12D916030F97`
 - **Git & Dependency Discipline:**
   - Do not run `git commit`, `git push`, `git reset`, or create branches unless explicitly instructed by the user/PO.
   - Do not alter `pyproject.toml`, `package.json`, lockfiles, `policy.default.toml`, or `schemas/*.json` wire contracts without explicit PO approval.

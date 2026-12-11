@@ -336,6 +336,8 @@ static int check_invariants(const AlgaDecision *d)
                    "INVARIANT 2: health methods withheld on untrusted data");
         }
         ASSERT(d->mode == ALGA_MODE_UNKNOWN, "mode not inferred from untrusted data");
+        ASSERT(d->hyp_status == ALGA_HYP_SKIPPED && d->n_hypotheses == 0,
+               "INVARIANT 5: fault hypotheses withheld on untrusted data");
     } else {
         ASSERT(d->outcome != DIAG_CHECK_SENSOR, "trusted data never reported as sensor issue");
     }
@@ -811,6 +813,76 @@ static int test_config_file_loader(void)
     return 0;
 }
 
+static int test_untrusted_10k_fault_invariant_and_spec_nan(void)
+{
+    AlgaEngineConfig cfg;
+    policy_like_config(&cfg);
+    cfg.spectral.enabled = true;
+    cfg.fault.enabled = true;
+    AlgaEngine *e = algaops_engine_create(&cfg);
+    ASSERT(e != NULL, "engine");
+    AlgaBaseline bl = steady_baseline();
+    ASSERT(algaops_engine_set_baseline(e, &bl) == ALGAOPS_OK, "baseline");
+
+    /* 1. Spec with NaN when F1_VALID is set MUST trigger CHECK_SENSOR (NON_FINITE) */
+    uint64_t ts = 1700000000000ull;
+    AlgaWindow bad = make_v2(1u, 1u, ts, 0.42, 30.0, 1.80);
+    bad.presence |= ALGA_HAS_SPECTRAL;
+    bad.spec.f1_hz = (double)NAN;
+    bad.spec.flags = ALGA_SPEC_F1_VALID; /* inconsistent: flag says valid, value is NaN */
+    algaops_engine_process(e, &bad, &g_d);
+    ASSERT(g_d.outcome == DIAG_CHECK_SENSOR && (g_d.flags & INTEGRITY_NON_FINITE),
+           "NaN in valid spec field => CHECK_SENSOR");
+    ASSERT(g_d.hyp_status == ALGA_HYP_SKIPPED && g_d.n_hypotheses == 0, "no hyp on bad spec");
+
+    /* 2. Spec with abpf_g=NaN when BPF_VALID is NOT set MUST remain trusted */
+    ts += 1280;
+    AlgaWindow good = make_v2(1u, 2u, ts, 0.42, 30.0, 1.80);
+    good.presence |= ALGA_HAS_SPECTRAL;
+    good.spec.f1_hz = 48.3;
+    good.spec.a1x_g[1] = 0.14; good.spec.a1x_g[2] = 0.14;
+    good.spec.abpf_g = (double)NAN; /* legal: blades=0 */
+    good.spec.hf_g = 0.04;
+    good.spec.nonsync_ratio = 0.15;
+    good.spec.kurtosis = 3.0;
+    good.spec.crest = 3.0;
+    good.spec.flags = ALGA_SPEC_F1_VALID;
+    algaops_engine_process(e, &good, &g_d);
+    ASSERT(g_d.is_trusted == 1, "NaN abpf_g without BPF_VALID is legal");
+
+    /* 3. 10,000 random windows with blocking flags + extreme unbalance spectral signature */
+    uint32_t seq = 2u;
+    for (int i = 0; i < 10000; i++) {
+        seq++;
+        ts += 1280;
+        AlgaWindow w = make_v2(1u, seq, ts, 1.20, 32.0, 1.80);
+        w.presence |= ALGA_HAS_SPECTRAL;
+        w.spec.f1_hz = 48.3;
+        w.spec.a1x_g[1] = 0.80; w.spec.a1x_g[2] = 0.80;
+        w.spec.a2x_g[1] = 0.05; w.spec.a2x_g[2] = 0.05;
+        w.spec.abpf_g = (double)NAN;
+        w.spec.hf_g = 0.05;
+        w.spec.nonsync_ratio = 0.10;
+        w.spec.kurtosis = 1.6;
+        w.spec.crest = 1.5;
+        w.spec.flags = ALGA_SPEC_F1_VALID;
+        /* Inject a blocking integrity fault on every window */
+        switch (i % 5) {
+            case 0: w.self_test = ALGA_SELF_TEST_FAIL; break;
+            case 1: w.node_fault_flags = ALGA_NODE_FAULT_ACCEL_BUS; break;
+            case 2: w.samples_valid = 400u; break;
+            case 3: w.received_ms = ts + 60000ull; break;
+            default: w.temperature_c = 999.0; break;
+        }
+        algaops_engine_process(e, &w, &g_d);
+        ASSERT(!g_d.is_trusted && g_d.outcome == DIAG_CHECK_SENSOR, "untrusted => CHECK_SENSOR");
+        ASSERT(g_d.hyp_status == ALGA_HYP_SKIPPED && g_d.n_hypotheses == 0,
+               "10k untrusted invariant: n_hypotheses == 0 and hyp_status == SKIPPED");
+    }
+    algaops_engine_destroy(e);
+    return 0;
+}
+
 static int test_abi_info(void)
 {
     AlgaAbiInfo a;
@@ -818,6 +890,9 @@ static int test_abi_info(void)
     ASSERT(a.abi_version == ALGAOPS_ABI_VERSION, "abi version");
     ASSERT(a.size_window == sizeof(AlgaWindow) && a.size_decision == sizeof(AlgaDecision),
            "struct sizes");
+    ASSERT(a.size_spec_baseline == sizeof(AlgaSpecBaseline), "spec baseline size");
+    ASSERT(a.off_window_spec == offsetof(AlgaWindow, spec), "window spec offset");
+    ASSERT(a.off_decision_hyp == offsetof(AlgaDecision, hyp), "decision hyp offset");
     ASSERT(a.off_decision_reason == offsetof(AlgaDecision, reason), "offsets");
     ASSERT(strcmp(algaops_version(), ALGAOPS_VERSION_STR) == 0, "version");
     return 0;
@@ -829,6 +904,7 @@ int main(void)
     RUN_TEST(test_legacy_equivalence_all_v1_data);
     RUN_TEST(test_golden_scenarios);
     RUN_TEST(test_trust_gate_invariants_randomized);
+    RUN_TEST(test_untrusted_10k_fault_invariant_and_spec_nan);
     RUN_TEST(test_v2_integrity_checks);
     RUN_TEST(test_future_timestamp_does_not_poison_reference);
     RUN_TEST(test_reboot_and_superseded_session);

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 
 project(AlgaOpsAssurance
-    VERSION 2.0.0
+    VERSION 2.1.0
     DESCRIPTION "Edge Trust-Gated Data Integrity and Equipment Diagnostics for Microalgae PBR"
     LANGUAGES C
 )
@@ -57,6 +57,7 @@ set(ALGAOPS_CORE_SOURCES
     src/health_fixed_threshold.c
     src/health_mahalanobis.c
     src/linalg_small.c
+    src/fault_signature.c
     src/algaops_engine.c
     src/ascon_hash256.c
     src/audit_chain.c
@@ -138,6 +139,7 @@ if(ALGAOPS_BUILD_TESTS)
         test_features
         test_baseline
         test_health_methods
+        test_fault_signature
         test_engine
         test_ascon_hash256
         test_audit_chain

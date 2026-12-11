@@ -138,6 +138,69 @@ static int test_band_rms_of_sine(void)
 }
 #undef N
 
+static int test_spectral_summary_tones_noise_impulses(void)
+{
+#define N 1024
+    const double fs = 800.0, scale = 0.0039;
+    static float work[2 * N];
+    AlgaSpectralConfig scfg = alga_spectral_default_config();
+    scfg.enabled = true;
+    scfg.impeller_blades = 5u;
+
+    /* 1. Pure 48 Hz sine on radial axis Y */
+    for (int i = 0; i < N; i++) {
+        double v = 220.0 * sin(2.0 * PI * 48.0 * i / fs);
+        g_xyz[3 * i]     = 0;
+        g_xyz[3 * i + 1] = (int16_t)lround(v + 50.0);
+        g_xyz[3 * i + 2] = 0;
+    }
+    AlgaSpectral sp;
+    ASSERT(features_spectral_summary(g_xyz, N, scale, fs, &scfg, work, &sp) == ALGAOPS_OK, "48Hz");
+    ASSERT((sp.flags & ALGA_SPEC_F1_VALID) != 0u, "48Hz f1 valid");
+    ASSERT_NEAR(sp.f1_hz, 48.0, 0.2, "f1_hz == 48.0 +/- 0.2 Hz");
+    ASSERT_NEAR(sp.kurtosis, 1.5, 0.15, "pure sine kurtosis ~ 1.5");
+    ASSERT_NEAR(sp.crest, sqrt(2.0), 0.15, "pure sine crest ~ sqrt(2)");
+    ASSERT(sp.nonsync_ratio < 0.05, "pure sine has low non-sync energy");
+
+    /* 2. 48 Hz + 96 Hz (2x/1x = 1.5 ratio) */
+    for (int i = 0; i < N; i++) {
+        double v = 100.0 * sin(2.0 * PI * 48.0 * i / fs)
+                 + 150.0 * sin(2.0 * PI * 96.0 * i / fs);
+        g_xyz[3 * i]     = 0;
+        g_xyz[3 * i + 1] = (int16_t)lround(v);
+        g_xyz[3 * i + 2] = 0;
+    }
+    ASSERT(features_spectral_summary(g_xyz, N, scale, fs, &scfg, work, &sp) == ALGAOPS_OK, "48+96");
+    ASSERT((sp.flags & ALGA_SPEC_F1_VALID) != 0u, "48+96 f1 valid");
+    double r21 = sp.a2x_g[1] / sp.a1x_g[1];
+    ASSERT_NEAR(r21, 1.5, 1.5 * 0.05, "2x/1x ratio == 1.5 +/- 5%");
+
+    /* 3. Deterministic pseudo-white noise => high nonsync_ratio */
+    uint32_t rng = 0x12345678u;
+    for (int i = 0; i < N; i++) {
+        for (int a = 0; a < 3; a++) {
+            rng = rng * 1664525u + 1013904223u;
+            int32_t val = (int32_t)((rng >> 16) & 0xFFu) - 128;
+            g_xyz[3 * i + a] = (int16_t)val;
+        }
+    }
+    ASSERT(features_spectral_summary(g_xyz, N, scale, fs, &scfg, work, &sp) == ALGAOPS_OK, "noise");
+    ASSERT(sp.nonsync_ratio > 0.60, "white noise has high nonsync_ratio");
+
+    /* 4. Periodic sharp impulses => kurtosis > 5 and crest > 5 */
+    for (int i = 0; i < N; i++) {
+        int16_t imp = (i % 64 == 0) ? 1800 : 12;
+        g_xyz[3 * i]     = 0;
+        g_xyz[3 * i + 1] = imp;
+        g_xyz[3 * i + 2] = 0;
+    }
+    ASSERT(features_spectral_summary(g_xyz, N, scale, fs, &scfg, work, &sp) == ALGAOPS_OK, "imp");
+    ASSERT(sp.kurtosis > 5.0, "impulses produce kurtosis > 5");
+    ASSERT(sp.crest > 5.0, "impulses produce crest > 5");
+    return 0;
+}
+#undef N
+
 int main(void)
 {
     printf("=== Vibration Feature Tests ===\n");
@@ -147,6 +210,7 @@ int main(void)
     RUN_TEST(test_spectral_support_rules);
     RUN_TEST(test_fft_matches_dft);
     RUN_TEST(test_band_rms_of_sine);
+    RUN_TEST(test_spectral_summary_tones_noise_impulses);
     TEST_SUMMARY();
     return TEST_EXIT_CODE();
 }

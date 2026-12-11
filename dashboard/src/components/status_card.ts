@@ -7,6 +7,7 @@ import { OUTCOME_LABEL, flagText, fmtPercent, fmtUnit, outcomeClass } from "../u
 import { fmtAgo } from "../util/time";
 import { h } from "../util/dom";
 import { tablerIcon, type IconName } from "./icon";
+import { faultCodeLabel, faultHypothesesCard } from "./fault_hypotheses_card";
 import { trustBlock } from "./trust_score";
 
 function outcomeIcon(outcome: Outcome): IconName {
@@ -30,6 +31,10 @@ function conciseSummary(d: Decision | null, n: NodeSummary): string {
       : "Untrusted telemetry · equipment not judged";
   }
   if (d.outcome === "CHECK_EQUIPMENT") {
+    const top = d.trust.trusted && d.fault_hypotheses?.length ? d.fault_hypotheses[0] : null;
+    if (top) {
+      return `Top hypothesis: ${faultCodeLabel(top.code)} (${Math.round(top.confidence * 100)}%)`;
+    }
     const vib = d.features["vib_rms_g"];
     if (typeof vib === "number" && Number.isFinite(vib)) {
       return `Vibration ${vib.toFixed(3)} g deviation · inspect pump/blower`;
@@ -129,6 +134,8 @@ export function statusCard(n: NodeSummary, onOpen?: (n: NodeSummary) => void): H
     metaStrip,
 
     d ? trustBlock(d.trust.score, d.trust.trusted, d.trust.flags) : null,
+
+    d && d.outcome === "CHECK_EQUIPMENT" ? faultHypothesesCard(d, { compact: true }) : null,
 
     n.open_alert ? h("div", { class: `alert-strip ${outcomeClass(n.open_alert.kind)}` },
       tablerIcon(outcomeIcon(n.open_alert.kind), 16),

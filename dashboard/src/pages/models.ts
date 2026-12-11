@@ -4,12 +4,14 @@
 
 import type {
   EvaluationReport,
+  FaultSummaryResponse,
   FeedbackCalibration,
   FleetPbrAssurance,
   FleetPrognostics,
   MethodComparison,
 } from "../api/types";
 import { ApiError, api } from "../api/client";
+import { faultCodeLabel } from "../components/fault_hypotheses_card";
 import { methodComparisonTable } from "../components/method_comparison_table";
 import { fmtNumber, fmtPercent } from "../util/format";
 import { fmtDateTime } from "../util/time";
@@ -133,8 +135,38 @@ export function renderPbrAssuranceNodes(rep: FleetPbrAssurance): HTMLElement[] {
   ];
 }
 
+export function renderFaultSummaryNodes(rep: FaultSummaryResponse): HTMLElement[] {
+  const head: HTMLElement[] = [
+    h("h3", {}, "Fault-signature inspection summary (last 24 h)"),
+    h("p", { class: "muted" },
+      `${rep.disclaimer} (${rep.decisions_with_hypotheses}/${rep.total_equipment_decisions} trusted CHECK_EQUIPMENT decisions with hypotheses)`),
+  ];
+  if (!rep.items.length) {
+    return [...head, stateBox("empty", "No fault-signature hypotheses emitted in the last 24 hours.")];
+  }
+  return [
+    ...head,
+    h("div", { class: "table-wrap" }, h("table", { class: "data", "data-testid": "fault-summary-table" },
+      h("thead", {}, h("tr", {},
+        h("th", {}, "Hypothesis"),
+        h("th", {}, "Component"),
+        h("th", {}, "Top-1 count"),
+        h("th", {}, "Total hits"),
+        h("th", {}, "Mean / max conf"),
+        h("th", {}, "Recommended inspection"))),
+      h("tbody", {}, ...rep.items.map((it) => h("tr", {},
+        h("td", {}, h("strong", {}, faultCodeLabel(it.code)), " ", h("code", {}, it.code)),
+        h("td", {}, h("span", { class: "chip info" }, it.component)),
+        h("td", { class: "mono" }, String(it.top1_count)),
+        h("td", { class: "mono" }, String(it.occurrences)),
+        h("td", { class: "mono" }, `${Math.round(it.mean_confidence * 100)}% / ${Math.round(it.max_confidence * 100)}%`),
+        h("td", {}, it.action || "—")))))),
+  ];
+}
+
 export function mountModels(root: HTMLElement): () => void {
   const live = h("section", { class: "card" });
+  const faultBox = h("section", { class: "card" });
   const pbrBox = h("section", { class: "card" });
   const progBox = h("section", { class: "card" });
   const calBox = h("section", { class: "card" });
@@ -143,8 +175,8 @@ export function mountModels(root: HTMLElement): () => void {
     h("div", { class: "page-head" },
       h("span", { class: "page-idx" }, "06"),
       h("h2", {}, "Analytic methods"),
-      infoTooltip("Shadow method comparison, PBR & Carbon-MRV assurance, trust-gated prognostics, and calibration.", "About analytic methods")),
-    live, pbrBox, progBox, calBox, evalBox);
+      infoTooltip("Shadow method comparison, fault-signature summary, PBR & Carbon-MRV assurance, trust-gated prognostics, and calibration.", "About analytic methods")),
+    live, faultBox, pbrBox, progBox, calBox, evalBox);
 
   const loadLive = async () => {
     try {
@@ -234,7 +266,17 @@ export function mountModels(root: HTMLElement): () => void {
       replaceChildren(evalBox, stateBox("error", e instanceof ApiError ? e.message : "failed"));
     }
   };
+  const loadFaultSummary = async () => {
+    try {
+      const rep = await api.get<FaultSummaryResponse>("/api/fault-summary", { hours: 24 });
+      replaceChildren(faultBox, ...renderFaultSummaryNodes(rep));
+    } catch (e) {
+      replaceChildren(faultBox, stateBox("error", e instanceof ApiError ? e.message : "failed"));
+    }
+  };
+
   void loadLive();
+  void loadFaultSummary();
   void loadPbrAssurance();
   void loadPrognostics();
   void loadCalibration();

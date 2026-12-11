@@ -18,7 +18,7 @@ def window_doc(sc: Scenario, w: WindowSample, source: str = "simulator") -> dict
     axes = [round(a, 5) for a in w.vib_axes]
     rms = round(math.sqrt(sum(a * a for a in axes)), 5)
     doc: dict[str, Any] = {
-        "schema": "algaops.telemetry_window.v1",
+        "schema": "algaops.telemetry_window.v2" if w.spec is not None else "algaops.telemetry_window.v1",
         "node_id": sc.node_id,
         "boot_id": w.boot_id,
         "seq": w.seq,
@@ -38,6 +38,8 @@ def window_doc(sc: Scenario, w: WindowSample, source: str = "simulator") -> dict
     }
     if w.current_a is not None:
         doc["current_a"] = w.current_a
+    if w.spec is not None:
+        doc["spec"] = dict(w.spec)
     if "vib" in w.null_fields:
         doc["vib"]["rms_g"] = None
     if "temp" in w.null_fields:

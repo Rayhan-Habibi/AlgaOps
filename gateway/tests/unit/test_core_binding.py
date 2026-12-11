@@ -17,7 +17,7 @@ def window(seq=1, **over):
 
 
 def test_library_metadata(lib):
-    assert lib.version == "2.0.0"
+    assert lib.version == "2.1.0"
     assert lib.config_size > 0 and len(lib.config_keys) >= 60
     assert {"method.off", "method.startup", "method.steady"} <= lib.string_keys
     assert "MISSING_PACKET" not in lib.flag_list(lib.blocking_flags)

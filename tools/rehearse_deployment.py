@@ -150,7 +150,7 @@ def rehearse_deployment() -> bool:
         # Step 2: C11 Engine Library Verification
         try:
             lib = CoreLibrary(env_paths["lib_path"])
-            assert lib.version == "2.0.0", f"Unexpected version: {lib.version}"
+            assert lib.version == "2.1.0", f"Unexpected version: {lib.version}"
             assert len(lib.config_keys) >= 60, "Config keys missing"
             log(f"Loaded native C11 library ({lib.path.name}) version {lib.version}.", "PASS")
         except Exception as e:

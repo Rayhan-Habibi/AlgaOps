@@ -1,0 +1,16 @@
+schema: algaops.scenario.v1
+name: baseline_spectral_modes
+description: |
+  Commissioning recording with spectral summaries (telemetry_window.v2) used to build
+  OFF / STARTUP / STEADY baselines plus the STEADY spectral baseline for fault-signature scenarios.
+seed: 201
+spectral: true
+duration_windows: 520
+schedule:
+  - {at: 0, state: off}
+  - {at: 60, state: on}
+  - {at: 200, state: off}
+  - {at: 230, state: on}
+  - {at: 330, state: off}
+  - {at: 360, state: on}
+baseline: none

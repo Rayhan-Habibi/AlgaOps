@@ -46,6 +46,16 @@ bool     sample_window_full(const sample_window_t *w);
 AlgaopsStatus sample_window_features(const sample_window_t *w, double g_per_lsb,
                                      VibFeatures *out);
 
+/**
+ * @brief Physics-based spectral summary of a complete, overrun-free window.
+ *
+ * Returns ALGAOPS_ERR_RANGE when samples were lost (FIFO overrun or incomplete
+ * window) so FFT is never computed on gapped data (Requirement B5).
+ */
+AlgaopsStatus sample_window_spectral(const sample_window_t *w, double g_per_lsb,
+                                     double fs_hz, const AlgaSpectralConfig *cfg,
+                                     float *work, AlgaSpectral *out);
+
 /* ---- AC RMS of a scalar stream (CT current in mV) ----------------------- */
 
 typedef struct {

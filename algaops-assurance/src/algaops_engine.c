@@ -23,6 +23,7 @@ struct AlgaEngine {
     OperatingModeState om;
     CrossSensorState   cs;
     AlgaBaseline       baselines[ALGA_MODE_COUNT];
+    AlgaSpecBaseline   spec_baseline;
     bool               has_last;
     int32_t            last_outcome;
     uint32_t           consecutive;
@@ -49,14 +50,17 @@ void algaops_abi_info(AlgaAbiInfo *o)
     o->size_config               = (uint32_t)sizeof(AlgaEngineConfig);
     o->size_baseline             = (uint32_t)sizeof(AlgaBaseline);
     o->size_method_result        = (uint32_t)sizeof(AlgaMethodResult);
+    o->size_spec_baseline        = (uint32_t)sizeof(AlgaSpecBaseline);
     o->off_window_temperature    = (uint32_t)offsetof(AlgaWindow, temperature_c);
     o->off_window_band           = (uint32_t)offsetof(AlgaWindow, band_rms_g);
+    o->off_window_spec           = (uint32_t)offsetof(AlgaWindow, spec);
     o->off_decision_outcome      = (uint32_t)offsetof(AlgaDecision, outcome);
     o->off_decision_methods      = (uint32_t)offsetof(AlgaDecision, methods);
     o->off_decision_alert_event  = (uint32_t)offsetof(AlgaDecision, alert_event);
     o->off_decision_completeness = (uint32_t)offsetof(AlgaDecision, completeness);
     o->off_decision_explanation  = (uint32_t)offsetof(AlgaDecision, explanation);
     o->off_decision_reason       = (uint32_t)offsetof(AlgaDecision, reason);
+    o->off_decision_hyp          = (uint32_t)offsetof(AlgaDecision, hyp);
     o->off_baseline_cov          = (uint32_t)offsetof(AlgaBaseline, cov);
 }
 
@@ -80,6 +84,8 @@ void algaops_engine_config_default(AlgaEngineConfig *c)
     c->min_baseline_samples  = (uint32_t)equipment_health_default_config().min_baseline_samples;
     c->alert_confirm_windows = 1;
     c->alert_clear_windows   = 1;
+    c->spectral              = alga_spectral_default_config();
+    c->fault                 = fault_signature_default_config();
 }
 
 size_t algaops_engine_config_size(void) { return sizeof(AlgaEngineConfig); }
@@ -151,6 +157,43 @@ static const KeyDef KEYS[] = {
     KD("baseline.min_samples",             K_U32,    min_baseline_samples),
     KD("alert.confirm_windows",            K_U32,    alert_confirm_windows),
     KD("alert.clear_windows",              K_U32,    alert_clear_windows),
+    KD("spectral.enabled",                 K_BOOL,   spectral.enabled),
+    KD("spectral.f1_min_hz",               K_DOUBLE, spectral.f1_min_hz),
+    KD("spectral.f1_max_hz",               K_DOUBLE, spectral.f1_max_hz),
+    KD("spectral.f1_min_snr",              K_DOUBLE, spectral.f1_min_snr),
+    KD("spectral.harm_halfwidth_bins",     K_U32,    spectral.harm_halfwidth_bins),
+    KD("spectral.line_hz",                 K_DOUBLE, spectral.line_hz),
+    KD("spectral.hf_lo_hz",                K_DOUBLE, spectral.hf_lo_hz),
+    KD("spectral.axial_axis",              K_INT,    spectral.axial_axis),
+    KD("fault.enabled",                    K_BOOL,   fault.enabled),
+    KD("fault.require_equipment_outcome",  K_BOOL,   fault.require_equipment_outcome),
+    KD("fault.min_confidence",             K_DOUBLE, fault.min_confidence),
+    KD("fault.impeller_blades",            K_U32,    fault.impeller_blades),
+    KD("fault.bearing_conf_cap",           K_DOUBLE, fault.bearing_conf_cap),
+    KD("fault.unbalance.e1_lo",            K_DOUBLE, fault.unbalance_e1_lo),
+    KD("fault.unbalance.e1_hi",            K_DOUBLE, fault.unbalance_e1_hi),
+    KD("fault.unbalance.r21_hi",           K_DOUBLE, fault.unbalance_r21_hi),
+    KD("fault.unbalance.r21_lo",           K_DOUBLE, fault.unbalance_r21_lo),
+    KD("fault.misalignment.r21_lo",        K_DOUBLE, fault.misalignment_r21_lo),
+    KD("fault.misalignment.r21_hi",        K_DOUBLE, fault.misalignment_r21_hi),
+    KD("fault.misalignment.ar1_lo",        K_DOUBLE, fault.misalignment_ar1_lo),
+    KD("fault.misalignment.ar1_hi",        K_DOUBLE, fault.misalignment_ar1_hi),
+    KD("fault.looseness.harm_lo",          K_DOUBLE, fault.looseness_harm_lo),
+    KD("fault.looseness.harm_hi",          K_DOUBLE, fault.looseness_harm_hi),
+    KD("fault.cavitation.nonsync_lo",      K_DOUBLE, fault.cavitation_nonsync_lo),
+    KD("fault.cavitation.nonsync_hi",      K_DOUBLE, fault.cavitation_nonsync_hi),
+    KD("fault.cavitation.kurt_lo",         K_DOUBLE, fault.cavitation_kurt_lo),
+    KD("fault.cavitation.kurt_hi",         K_DOUBLE, fault.cavitation_kurt_hi),
+    KD("fault.bpf.base_lo",                K_DOUBLE, fault.bpf_base_lo),
+    KD("fault.bpf.base_hi",                K_DOUBLE, fault.bpf_base_hi),
+    KD("fault.electrical.r2lf_lo",         K_DOUBLE, fault.electrical_r2lf_lo),
+    KD("fault.electrical.r2lf_hi",         K_DOUBLE, fault.electrical_r2lf_hi),
+    KD("fault.overload.cur_z_lo",          K_DOUBLE, fault.overload_cur_z_lo),
+    KD("fault.overload.cur_z_hi",          K_DOUBLE, fault.overload_cur_z_hi),
+    KD("fault.overload.vib_z_max",         K_DOUBLE, fault.overload_vib_z_max),
+    KD("fault.thermal.margin_c",           K_DOUBLE, fault.thermal_margin_c),
+    KD("fault.bearing.hf_lo",              K_DOUBLE, fault.bearing_hf_lo),
+    KD("fault.bearing.hf_hi",              K_DOUBLE, fault.bearing_hf_hi),
 };
 #define KEY_COUNT ((int)(sizeof(KEYS) / sizeof(KEYS[0])))
 
@@ -296,6 +339,17 @@ AlgaopsStatus algaops_config_validate(const AlgaEngineConfig *c, char *err, size
     if (c->min_baseline_samples < 2) BAD("baseline.min_samples must be >= 2");
     if (c->alert_confirm_windows < 1) BAD("alert.confirm_windows must be >= 1");
     if (c->alert_clear_windows < 1) BAD("alert.clear_windows must be >= 1");
+    if (!(c->spectral.f1_min_hz > 0.0) || !(c->spectral.f1_max_hz > c->spectral.f1_min_hz))
+        BAD("spectral.f1_min_hz must be > 0 and < spectral.f1_max_hz");
+    if (!(c->spectral.f1_min_snr >= 1.0)) BAD("spectral.f1_min_snr must be >= 1");
+    if (!(c->spectral.line_hz > 0.0)) BAD("spectral.line_hz must be > 0");
+    if (!(c->spectral.hf_lo_hz > 0.0)) BAD("spectral.hf_lo_hz must be > 0");
+    if (c->spectral.axial_axis < 0 || c->spectral.axial_axis > 2)
+        BAD("spectral.axial_axis must be 0 (X), 1 (Y), or 2 (Z)");
+    if (c->fault.min_confidence < 0.0 || c->fault.min_confidence > 1.0)
+        BAD("fault.min_confidence must be in [0, 1]");
+    if (c->fault.bearing_conf_cap < 0.0 || c->fault.bearing_conf_cap > 1.0)
+        BAD("fault.bearing_conf_cap must be in [0, 1]");
 #undef BAD
     return ALGAOPS_OK;
 }
@@ -454,6 +508,29 @@ AlgaopsStatus algaops_engine_get_baseline(const AlgaEngine *e, int mode, AlgaBas
     if (mode < 0 || mode >= ALGA_MODE_COUNT) return ALGAOPS_ERR_RANGE;
     *out = e->baselines[mode];
     return e->baselines[mode].valid ? ALGAOPS_OK : ALGAOPS_ERR_BASELINE;
+}
+
+AlgaopsStatus algaops_engine_set_spec_baseline(AlgaEngine *e, const AlgaSpecBaseline *b)
+{
+    if (!e || !b) return ALGAOPS_ERR_NULL_PTR;
+    AlgaopsStatus s = alga_spec_baseline_validate(b);
+    if (s != ALGAOPS_OK) return s;
+    e->spec_baseline = *b;
+    return ALGAOPS_OK;
+}
+
+AlgaopsStatus algaops_engine_clear_spec_baseline(AlgaEngine *e)
+{
+    if (!e) return ALGAOPS_ERR_NULL_PTR;
+    memset(&e->spec_baseline, 0, sizeof(e->spec_baseline));
+    return ALGAOPS_OK;
+}
+
+AlgaopsStatus algaops_engine_get_spec_baseline(const AlgaEngine *e, AlgaSpecBaseline *out)
+{
+    if (!e || !out) return ALGAOPS_ERR_NULL_PTR;
+    *out = e->spec_baseline;
+    return e->spec_baseline.valid ? ALGAOPS_OK : ALGAOPS_ERR_BASELINE;
 }
 
 /* =========================================================================
@@ -626,6 +703,8 @@ static void decision_init(AlgaDecision *d)
     d->alert_prev_kind = -1;
     d->completeness = -1.0;
     d->mode = ALGA_MODE_UNKNOWN;
+    d->hyp_status = ALGA_HYP_SKIPPED;
+    d->n_hypotheses = 0;
     for (int m = 0; m < ALGA_HM_COUNT; m++) {
         d->methods[m].status = ALGA_METHOD_SKIPPED;
         d->methods[m].top_feature = -1;
@@ -777,6 +856,15 @@ AlgaopsStatus algaops_engine_process(AlgaEngine *e, const AlgaWindow *w, AlgaDec
                           ms, health_method_str(pm));
             }
         }
+
+        /* Layer 2B: Fault-signature hypotheses (ONLY on trusted windows!). */
+        const AlgaBaseline *steady_bl = e->baselines[ALGA_MODE_STEADY].valid
+                                            ? &e->baselines[ALGA_MODE_STEADY] : NULL;
+        const AlgaSpecBaseline *spec_bl = e->spec_baseline.valid ? &e->spec_baseline : NULL;
+        fault_signature_evaluate(w, d->is_trusted, d->mode,
+                                 &e->cfg.spectral, &e->cfg.fault, &e->cfg.health,
+                                 steady_bl, spec_bl,
+                                 d->hyp, &d->n_hypotheses, &d->hyp_status);
     }
 
 decided:

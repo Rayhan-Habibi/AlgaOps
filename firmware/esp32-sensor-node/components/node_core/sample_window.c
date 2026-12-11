@@ -60,6 +60,18 @@ AlgaopsStatus sample_window_features(const sample_window_t *w, double g_per_lsb,
     return features_from_counts(w->xyz, w->samples_valid, g_per_lsb, out);
 }
 
+AlgaopsStatus sample_window_spectral(const sample_window_t *w, double g_per_lsb,
+                                     double fs_hz, const AlgaSpectralConfig *cfg,
+                                     float *work, AlgaSpectral *out)
+{
+    if (!w || !cfg || !work || !out) return ALGAOPS_ERR_NULL_PTR;
+    /* Never run FFT on gapped/overrun windows (B5). */
+    if (w->overrun || w->samples_lost > 0u || w->samples_valid != w->samples_expected) {
+        return ALGAOPS_ERR_RANGE;
+    }
+    return features_spectral_summary(w->xyz, w->samples_valid, g_per_lsb, fs_hz, cfg, work, out);
+}
+
 /* ---- AC RMS ---------------------------------------------------------------- */
 
 void ac_rms_reset(ac_rms_acc_t *a)

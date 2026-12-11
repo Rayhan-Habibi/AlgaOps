@@ -1,0 +1,15 @@
+schema: algaops.scenario.v1
+name: sensor_fault_during_unbalance
+description: |
+  Trust Gate invariant scenario (PROP-002): severe rotor unbalance is active from window 80,
+  while a blocking sensor fault (ADXL345 self-test failure + ACCEL_BUS) occurs from window 110 to 140.
+  During windows 110..139 the system MUST output CHECK_SENSOR with 0 fault hypotheses.
+seed: 2110
+spectral: true
+baseline: baseline_spectral_modes
+duration_windows: 180
+equipment_faults:
+  - {type: unbalance, start: 80, end: 180, factor: 2.6, ramp_windows: 10}
+sensor_faults:
+  - {type: self_test_failure, start: 110, end: 140}
+  - {type: node_fault, start: 110, end: 140, faults: ["ACCEL_BUS"]}

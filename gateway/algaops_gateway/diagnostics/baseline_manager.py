@@ -16,11 +16,16 @@ from typing import Any
 from ..audit.canonical import canonical_json, finite_or_none
 from ..core.libalgaops import (
     FEATURES,
+    HAS_SPECTRAL,
     MAX_FEATURES,
     MODES,
+    SPEC_BASE_FEATURES,
+    SPEC_BASE_N,
     AlgaBaseline,
     AlgaBaselineBuilder,
     AlgaDecision,
+    AlgaSpecBaseline,
+    AlgaSpecBaselineBuilder,
     AlgaWindow,
     CoreError,
     CoreLibrary,
@@ -68,6 +73,31 @@ def stats_to_baseline(stats: dict[str, Any], baseline_id: int) -> AlgaBaseline:
     return bl
 
 
+def spec_baseline_to_stats(sb: AlgaSpecBaseline) -> dict[str, Any]:
+    idx = [i for i in range(SPEC_BASE_N) if sb.feature_mask & (1 << i)]
+    return {
+        "n": int(sb.n),
+        "feature_mask": int(sb.feature_mask),
+        "features": [SPEC_BASE_FEATURES[i] for i in idx],
+        "mean": {SPEC_BASE_FEATURES[i]: finite_or_none(sb.mean[i]) for i in idx},
+        "std": {SPEC_BASE_FEATURES[i]: finite_or_none(sb.std[i]) for i in idx},
+    }
+
+
+def stats_to_spec_baseline(stats: dict[str, Any]) -> AlgaSpecBaseline:
+    sb = AlgaSpecBaseline()
+    sb.n = int(stats["n"])
+    sb.feature_mask = int(stats["feature_mask"])
+    sb.valid = 1
+    for i in range(SPEC_BASE_N):
+        if not (sb.feature_mask & (1 << i)):
+            continue
+        name = SPEC_BASE_FEATURES[i]
+        sb.mean[i] = float(stats["mean"][name])
+        sb.std[i] = float(stats["std"][name])
+    return sb
+
+
 @dataclass
 class CaptureSession:
     node_id: str
@@ -75,7 +105,9 @@ class CaptureSession:
     target: int
     started_ms: int
     builder: AlgaBaselineBuilder = field(default_factory=AlgaBaselineBuilder)
+    spec_builder: AlgaSpecBaselineBuilder = field(default_factory=AlgaSpecBaselineBuilder)
     accepted: int = 0
+    spec_accepted: int = 0
     skipped_untrusted: int = 0
     skipped_mode: int = 0
     first_seq: int | None = None
@@ -100,6 +132,7 @@ class BaselineCapture:
             raise ValueError("a baseline needs at least 2 windows")
         s = CaptureSession(node_id, mode_index(mode), int(target), now_ms)
         self.lib.raw.alga_baseline_builder_init(ctypes.byref(s.builder), self.feature_mask)
+        self.lib.raw.alga_spec_baseline_builder_init(ctypes.byref(s.spec_builder))
         self.sessions[node_id] = s
         return s
 
@@ -124,6 +157,11 @@ class BaselineCapture:
             s.skipped_untrusted += 1
             return None
         s.accepted += 1
+        if window.presence & HAS_SPECTRAL:
+            if self.lib.raw.alga_spec_baseline_builder_add_window(
+                ctypes.byref(s.spec_builder), ctypes.byref(window)
+            ) == 0:
+                s.spec_accepted += 1
         s.first_seq = s.first_seq if s.first_seq is not None else int(window.sequence_id)
         s.last_seq = int(window.sequence_id)
         if s.accepted >= s.target:
@@ -138,6 +176,15 @@ class BaselineCapture:
             raise CoreError("alga_baseline_builder_finish", st,
                             f"{s.accepted} samples (< {min_samples}) or no common features")
         return out
+
+    def finish_spec(self, s: CaptureSession, min_samples: int) -> AlgaSpecBaseline | None:
+        if s.spec_accepted < min_samples:
+            return None
+        out = AlgaSpecBaseline()
+        st = self.lib.raw.alga_spec_baseline_builder_finish(
+            ctypes.byref(s.spec_builder), int(min_samples), ctypes.byref(out)
+        )
+        return out if st == 0 and out.valid else None
 
 
 def stats_json(stats: dict[str, Any]) -> str:

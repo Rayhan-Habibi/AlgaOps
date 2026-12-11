@@ -12,10 +12,10 @@
     "semantic_hash": "430ad8f26ed2365b24ee835aff19a9e7"
   },
   "algaops-assurance/include/algaops_engine.h": {
-    "mtime": 1793021182.1392324,
-    "seen": 1796696705.490469,
-    "ast_hash": "d25278a4a9c06df01eb37efa65645b45",
-    "semantic_hash": "d25278a4a9c06df01eb37efa65645b45"
+    "mtime": 1796984537.837469,
+    "seen": 1796995915.5337439,
+    "ast_hash": "11c004d3be7aed0ce33cad88c1849e2c",
+    "semantic_hash": "11c004d3be7aed0ce33cad88c1849e2c"
   },
   "algaops-assurance/include/algaops_export.h": {
     "mtime": 1793006324.562917,
@@ -24,10 +24,10 @@
     "semantic_hash": "2800b0b03732d54c65eec155702a6b10"
   },
   "algaops-assurance/include/algaops_types.h": {
-    "mtime": 1793006477.7476947,
-    "seen": 1796696705.4904714,
-    "ast_hash": "71802aac80a02ae0364ea9297ca9162f",
-    "semantic_hash": "71802aac80a02ae0364ea9297ca9162f"
+    "mtime": 1796983900.9598274,
+    "seen": 1796995915.5337512,
+    "ast_hash": "960e9022417d2927ffc23f6004dde92a",
+    "semantic_hash": "960e9022417d2927ffc23f6004dde92a"
   },
   "algaops-assurance/include/ascon_hash256.h": {
     "mtime": 1793006837.6599507,
@@ -42,10 +42,10 @@
     "semantic_hash": "442e44203a664e7ef131ef451a7c8fe1"
   },
   "algaops-assurance/include/baseline.h": {
-    "mtime": 1793006635.6252415,
-    "seen": 1796696705.490474,
-    "ast_hash": "fb4c1ea3f1e38048c752e8b96f0e0c9a",
-    "semantic_hash": "fb4c1ea3f1e38048c752e8b96f0e0c9a"
+    "mtime": 1796983904.3031094,
+    "seen": 1796995915.53376,
+    "ast_hash": "1716af3e91a33e456ac98271aa96039f",
+    "semantic_hash": "1716af3e91a33e456ac98271aa96039f"
   },
   "algaops-assurance/include/cross_sensor.h": {
     "mtime": 1793009589.0954459,
@@ -60,10 +60,10 @@
     "semantic_hash": "13e852a62282f7a3e85d5e35efae13d0"
   },
   "algaops-assurance/include/features.h": {
-    "mtime": 1794069991.7213695,
-    "seen": 1796696705.4904768,
-    "ast_hash": "8b124e4f29a2e18346b1fc6c93164e66",
-    "semantic_hash": "8b124e4f29a2e18346b1fc6c93164e66"
+    "mtime": 1796983902.6548827,
+    "seen": 1796995915.533771,
+    "ast_hash": "7d9f95bc6bc85a96c45aa3c02880524c",
+    "semantic_hash": "7d9f95bc6bc85a96c45aa3c02880524c"
   },
   "algaops-assurance/include/health_methods.h": {
     "mtime": 1793009200.335521,
@@ -90,10 +90,10 @@
     "semantic_hash": "535ff05e9a9c0db1ccb5f613361479ca"
   },
   "algaops-assurance/src/algaops_engine.c": {
-    "mtime": 1793021188.3333178,
-    "seen": 1796696705.4904814,
-    "ast_hash": "bbe9881246b2c134082df5b81cb88312",
-    "semantic_hash": "bbe9881246b2c134082df5b81cb88312"
+    "mtime": 1796984503.8165808,
+    "seen": 1796995915.5337832,
+    "ast_hash": "545da6659b4e38d70d74365bf5068b22",
+    "semantic_hash": "545da6659b4e38d70d74365bf5068b22"
   },
   "algaops-assurance/src/ascon_hash256.c": {
     "mtime": 1793006867.0426202,
@@ -108,10 +108,10 @@
     "semantic_hash": "2b9c91889c1e46a49e90c2d9ea650590"
   },
   "algaops-assurance/src/baseline.c": {
-    "mtime": 1793006635.6701322,
-    "seen": 1796696705.4904842,
-    "ast_hash": "c5eaddbe1ab0e423e85590f21672dce2",
-    "semantic_hash": "c5eaddbe1ab0e423e85590f21672dce2"
+    "mtime": 1796984393.3640325,
+    "seen": 1796995915.5337903,
+    "ast_hash": "18e3c519e5f83dfd5249e9d1e0cda792",
+    "semantic_hash": "18e3c519e5f83dfd5249e9d1e0cda792"
   },
   "algaops-assurance/src/cross_sensor.c": {
     "mtime": 1793009589.1916268,
@@ -120,16 +120,16 @@
     "semantic_hash": "2e2aff65eefc62e057c9f4ecdf2bc06f"
   },
   "algaops-assurance/src/csv_reader.c": {
-    "mtime": 1793007278.9243503,
-    "seen": 1796696705.4904857,
-    "ast_hash": "f4a2af99b1f2ff76c2c4fd85046e2327",
-    "semantic_hash": "f4a2af99b1f2ff76c2c4fd85046e2327"
+    "mtime": 1796984505.4126754,
+    "seen": 1796995915.533795,
+    "ast_hash": "76039e5e6b049da28b24fec7d6faae6c",
+    "semantic_hash": "76039e5e6b049da28b24fec7d6faae6c"
   },
   "algaops-assurance/src/csv_reader.h": {
-    "mtime": 1793007206.4914393,
-    "seen": 1796696705.4904866,
-    "ast_hash": "2a15cd115865e633ae9b536215b1a470",
-    "semantic_hash": "2a15cd115865e633ae9b536215b1a470"
+    "mtime": 1796984504.6238394,
+    "seen": 1796995915.533797,
+    "ast_hash": "05a20f6d678a483d102e8b3701e14111",
+    "semantic_hash": "05a20f6d678a483d102e8b3701e14111"
   },
   "algaops-assurance/src/equipment_health.c": {
     "mtime": 1793006728.4567728,
@@ -138,10 +138,10 @@
     "semantic_hash": "7bb0f85700beb515e5a661bb06a259dc"
   },
   "algaops-assurance/src/features.c": {
-    "mtime": 1793006792.1591885,
-    "seen": 1796696705.490489,
-    "ast_hash": "ae7b665baf32492528bde8c494fa3b2a",
-    "semantic_hash": "ae7b665baf32492528bde8c494fa3b2a"
+    "mtime": 1796984392.295878,
+    "seen": 1796995915.533804,
+    "ast_hash": "7dd4d34a63171ff084a72f07516352e1",
+    "semantic_hash": "7dd4d34a63171ff084a72f07516352e1"
   },
   "algaops-assurance/src/health_fixed_threshold.c": {
     "mtime": 1793023569.5518398,
@@ -180,10 +180,10 @@
     "semantic_hash": "24b52d90a874002cf51c74540f3d84a1"
   },
   "algaops-assurance/src/main.c": {
-    "mtime": 1793035531.1603093,
-    "seen": 1796696705.4904947,
-    "ast_hash": "25effef94d563c74f17cd5e2f4026e2d",
-    "semantic_hash": "25effef94d563c74f17cd5e2f4026e2d"
+    "mtime": 1796984506.2121766,
+    "seen": 1796995915.5338242,
+    "ast_hash": "7cd0ad1fe7229352f5caf1fdc3dfff94",
+    "semantic_hash": "7cd0ad1fe7229352f5caf1fdc3dfff94"
   },
   "algaops-assurance/src/operating_mode.c": {
     "mtime": 1793006557.883385,
@@ -192,10 +192,10 @@
     "semantic_hash": "9ca5e149f83afc3aaaf7395f38d0ae14"
   },
   "algaops-assurance/src/trustguard.c": {
-    "mtime": 1793010601.0059874,
-    "seen": 1796696705.4904964,
-    "ast_hash": "11864f7f3047c22c8fc4ea2e1c3204a1",
-    "semantic_hash": "11864f7f3047c22c8fc4ea2e1c3204a1"
+    "mtime": 1796984394.2280316,
+    "seen": 1796995915.533829,
+    "ast_hash": "0a3150969c616ef563882b186a25af61",
+    "semantic_hash": "0a3150969c616ef563882b186a25af61"
   },
   "algaops-assurance/src/window_policy.c": {
     "mtime": 1793006507.3194222,
@@ -234,10 +234,10 @@
     "semantic_hash": "e299c75842102810fa802bf850f26828"
   },
   "algaops-assurance/tests/test_engine.c": {
-    "mtime": 1793021201.2163587,
-    "seen": 1796696705.4905019,
-    "ast_hash": "c810f34578be2a4f0998feeb5e8250c2",
-    "semantic_hash": "c810f34578be2a4f0998feeb5e8250c2"
+    "mtime": 1796984622.3792808,
+    "seen": 1796995915.5338445,
+    "ast_hash": "179f5c10b7bcfe8e010f9ba4a9e351ab",
+    "semantic_hash": "179f5c10b7bcfe8e010f9ba4a9e351ab"
   },
   "algaops-assurance/tests/test_equipment_health.c": {
     "mtime": 1793004631.911443,
@@ -246,10 +246,10 @@
     "semantic_hash": "d8ea586684d0e2bdc8b1bdb229d1036d"
   },
   "algaops-assurance/tests/test_features.c": {
-    "mtime": 1793008005.9418838,
-    "seen": 1796696705.4905033,
-    "ast_hash": "9ca0f5f6c562cd16b3ad9422358238e7",
-    "semantic_hash": "9ca0f5f6c562cd16b3ad9422358238e7"
+    "mtime": 1796984621.574506,
+    "seen": 1796995915.533851,
+    "ast_hash": "e777866ccde1f6fb012a4c28bcd98f73",
+    "semantic_hash": "e777866ccde1f6fb012a4c28bcd98f73"
   },
   "algaops-assurance/tests/test_harness.h": {
     "mtime": 1793007450.8714392,
@@ -336,10 +336,10 @@
     "semantic_hash": "555583d85953b13c49d02ee0202c137e"
   },
   "dashboard/src/api/types.ts": {
-    "mtime": 1796716454.4715953,
-    "seen": 1796750105.1247702,
-    "ast_hash": "18be8805407bbc5f1172daab5596e196",
-    "semantic_hash": "18be8805407bbc5f1172daab5596e196"
+    "mtime": 1796986467.9854255,
+    "seen": 1796995915.5338917,
+    "ast_hash": "effee02184a5d8d7999ba0c12062749a",
+    "semantic_hash": "effee02184a5d8d7999ba0c12062749a"
   },
   "dashboard/src/components/connection_indicator.ts": {
     "mtime": 1796747882.7749412,
@@ -360,10 +360,10 @@
     "semantic_hash": "bcbb143edafcf55457ba8b6b655787bd"
   },
   "dashboard/src/components/feedback_buttons.ts": {
-    "mtime": 1793017951.7451847,
-    "seen": 1796696705.4905198,
-    "ast_hash": "f20451c3741e4b318b653b9e3060ed7d",
-    "semantic_hash": "f20451c3741e4b318b653b9e3060ed7d"
+    "mtime": 1796986471.2145822,
+    "seen": 1796995915.5339024,
+    "ast_hash": "b602cbb8a4f130d939d7ec10259e49e2",
+    "semantic_hash": "b602cbb8a4f130d939d7ec10259e49e2"
   },
   "dashboard/src/components/hash_chain_status.ts": {
     "mtime": 1793036098.864171,
@@ -396,16 +396,16 @@
     "semantic_hash": "f3d7251f4649cf3cec95f719455ef61c"
   },
   "dashboard/src/components/status_card.ts": {
-    "mtime": 1796747891.2549622,
-    "seen": 1796750105.1248074,
-    "ast_hash": "e4cfb4019439b492419bb5e65adcde05",
-    "semantic_hash": "e4cfb4019439b492419bb5e65adcde05"
+    "mtime": 1796986469.6240625,
+    "seen": 1796995915.5339186,
+    "ast_hash": "70e7ef8c4d0475c643944781d7bba49f",
+    "semantic_hash": "70e7ef8c4d0475c643944781d7bba49f"
   },
   "dashboard/src/components/trend_chart.ts": {
-    "mtime": 1796747970.2165992,
-    "seen": 1796750105.1248136,
-    "ast_hash": "715948854ca1f9e36760ee34e595fb00",
-    "semantic_hash": "715948854ca1f9e36760ee34e595fb00"
+    "mtime": 1796788545.9188592,
+    "seen": 1796995915.5339234,
+    "ast_hash": "5ce5bcdca6afb5c2cde8a6d4fc981d9f",
+    "semantic_hash": "5ce5bcdca6afb5c2cde8a6d4fc981d9f"
   },
   "dashboard/src/components/trust_score.ts": {
     "mtime": 1796747886.4143069,
@@ -414,16 +414,16 @@
     "semantic_hash": "819fa81072465d8315225656d9136ee7"
   },
   "dashboard/src/main.ts": {
-    "mtime": 1796747881.2203581,
-    "seen": 1796750105.1248226,
-    "ast_hash": "26f54266dceae7ce09cb2cad8e4c3169",
-    "semantic_hash": "26f54266dceae7ce09cb2cad8e4c3169"
+    "mtime": 1796784941.810949,
+    "seen": 1796995915.53393,
+    "ast_hash": "3a30c37540180a2cb34b08340038b909",
+    "semantic_hash": "3a30c37540180a2cb34b08340038b909"
   },
   "dashboard/src/pages/audit.ts": {
-    "mtime": 1796748029.7910519,
-    "seen": 1796750105.124825,
-    "ast_hash": "943cf458fc0d2cdeacb988cd6bedd880",
-    "semantic_hash": "943cf458fc0d2cdeacb988cd6bedd880"
+    "mtime": 1796784943.204303,
+    "seen": 1796995915.533932,
+    "ast_hash": "a07f93bf9c3e11bc095ab4e75e25f574",
+    "semantic_hash": "a07f93bf9c3e11bc095ab4e75e25f574"
   },
   "dashboard/src/pages/baselines.ts": {
     "mtime": 1796747975.0742066,
@@ -432,10 +432,10 @@
     "semantic_hash": "1f9314d484541474460e03d1b6ce6275"
   },
   "dashboard/src/pages/events.ts": {
-    "mtime": 1796747972.7166953,
-    "seen": 1796750105.1248307,
-    "ast_hash": "9b71e710acbee90d7af246ae85342f10",
-    "semantic_hash": "9b71e710acbee90d7af246ae85342f10"
+    "mtime": 1796986470.475435,
+    "seen": 1796995915.5339367,
+    "ast_hash": "317161b52167e4e16bd19ddd47daf66b",
+    "semantic_hash": "317161b52167e4e16bd19ddd47daf66b"
   },
   "dashboard/src/pages/export.ts": {
     "mtime": 1796748032.161489,
@@ -450,10 +450,10 @@
     "semantic_hash": "f6a14cab70a864bc5beb1dbe839e7e08"
   },
   "dashboard/src/pages/models.ts": {
-    "mtime": 1796748186.2821171,
-    "seen": 1796750105.1248393,
-    "ast_hash": "dbafe39b9089fccdfd4d06eaf45d8bc2",
-    "semantic_hash": "dbafe39b9089fccdfd4d06eaf45d8bc2"
+    "mtime": 1796986471.9959855,
+    "seen": 1796995915.5339437,
+    "ast_hash": "9c32a3bf4488766074c5a97dccc9ea5f",
+    "semantic_hash": "9c32a3bf4488766074c5a97dccc9ea5f"
   },
   "dashboard/src/pages/overview.ts": {
     "mtime": 1796747968.7765374,
@@ -468,16 +468,16 @@
     "semantic_hash": "768fdff65a89f644e66f9df98cd53631"
   },
   "dashboard/src/pages/trends.ts": {
-    "mtime": 1796747971.4276593,
-    "seen": 1796750105.1248488,
-    "ast_hash": "86e639a73639025e1e9574deadcd82d3",
-    "semantic_hash": "86e639a73639025e1e9574deadcd82d3"
+    "mtime": 1796788545.2140503,
+    "seen": 1796995915.533951,
+    "ast_hash": "e2462c2eaa582178b8bb2fb4ada39efe",
+    "semantic_hash": "e2462c2eaa582178b8bb2fb4ada39efe"
   },
   "dashboard/src/router.ts": {
-    "mtime": 1796747879.9264657,
-    "seen": 1796750105.1248522,
-    "ast_hash": "4f69b6daaa3059e9a0511798fa8ff633",
-    "semantic_hash": "4f69b6daaa3059e9a0511798fa8ff633"
+    "mtime": 1796784941.081509,
+    "seen": 1796995915.533953,
+    "ast_hash": "29412618d89e1a5b780bbf53e3295324",
+    "semantic_hash": "29412618d89e1a5b780bbf53e3295324"
   },
   "dashboard/src/state/store.ts": {
     "mtime": 1793017846.2830713,
@@ -486,10 +486,10 @@
     "semantic_hash": "9cc9d767b05beb258ec52ed1ea2ba270"
   },
   "dashboard/src/sw.ts": {
-    "mtime": 1796747793.9143515,
-    "seen": 1796750105.1248593,
-    "ast_hash": "626d4a6e26ee8171e7f91b17bce871cd",
-    "semantic_hash": "626d4a6e26ee8171e7f91b17bce871cd"
+    "mtime": 1796986472.720116,
+    "seen": 1796995915.5339577,
+    "ast_hash": "46254de85df3ec1c4a9ca8065ad0804c",
+    "semantic_hash": "46254de85df3ec1c4a9ca8065ad0804c"
   },
   "dashboard/src/util/dom.ts": {
     "mtime": 1793017891.8257012,
@@ -708,10 +708,10 @@
     "semantic_hash": "36bd6cdf8a1c04de92b3215a598daaef"
   },
   "firmware/esp32-sensor-node/components/node_core/include/sample_window.h": {
-    "mtime": 1793022384.2915678,
-    "seen": 1796696705.4905665,
-    "ast_hash": "ffb514eb7a76826f8f083a00a9187ea5",
-    "semantic_hash": "ffb514eb7a76826f8f083a00a9187ea5"
+    "mtime": 1796984813.2076316,
+    "seen": 1796995915.5340772,
+    "ast_hash": "f41bb10e4556f3ccccdd5b6260074788",
+    "semantic_hash": "f41bb10e4556f3ccccdd5b6260074788"
   },
   "firmware/esp32-sensor-node/components/node_core/include/sensor_hal.h": {
     "mtime": 1793022341.5875354,
@@ -732,10 +732,10 @@
     "semantic_hash": "161afe230d37f8d838722ae4b6ff8efd"
   },
   "firmware/esp32-sensor-node/components/node_core/include/telemetry_payload.h": {
-    "mtime": 1793022436.2626274,
-    "seen": 1796696705.49057,
-    "ast_hash": "275e8d848faddecbdb7ec23944b4b3bf",
-    "semantic_hash": "275e8d848faddecbdb7ec23944b4b3bf"
+    "mtime": 1796984814.941035,
+    "seen": 1796995915.534087,
+    "ast_hash": "5ffed72596dcfcb3b72ba2f421b19ed4",
+    "semantic_hash": "5ffed72596dcfcb3b72ba2f421b19ed4"
   },
   "firmware/esp32-sensor-node/components/node_core/ring_buffer.c": {
     "mtime": 1793022342.192815,
@@ -744,10 +744,10 @@
     "semantic_hash": "01a1741f905be5e1a4efea0947b404cf"
   },
   "firmware/esp32-sensor-node/components/node_core/sample_window.c": {
-    "mtime": 1793022384.4327335,
-    "seen": 1796696705.4905715,
-    "ast_hash": "0ee0583c3561151bed5bf3f55cc77d46",
-    "semantic_hash": "0ee0583c3561151bed5bf3f55cc77d46"
+    "mtime": 1796984814.003654,
+    "seen": 1796995915.534092,
+    "ast_hash": "876e0bc0641a4158045c3a71a3457fae",
+    "semantic_hash": "876e0bc0641a4158045c3a71a3457fae"
   },
   "firmware/esp32-sensor-node/components/node_core/sensor_health.c": {
     "mtime": 1793022384.6565168,
@@ -762,10 +762,10 @@
     "semantic_hash": "fb44704f28ed05b0da6d5d55afb36dbc"
   },
   "firmware/esp32-sensor-node/components/node_core/telemetry_payload.c": {
-    "mtime": 1793022436.3816655,
-    "seen": 1796696705.490574,
-    "ast_hash": "f20b74a7e716cd3d99126ac7eab434bc",
-    "semantic_hash": "f20b74a7e716cd3d99126ac7eab434bc"
+    "mtime": 1796984815.835217,
+    "seen": 1796995915.534099,
+    "ast_hash": "b25cfe42095121346bca3413cecf4372",
+    "semantic_hash": "b25cfe42095121346bca3413cecf4372"
   },
   "firmware/esp32-sensor-node/host_test/test_adxl345_convert.c": {
     "mtime": 1793023152.5950792,
@@ -786,10 +786,10 @@
     "semantic_hash": "12c68a683ce078ca58c8a5ba3fdc25df"
   },
   "firmware/esp32-sensor-node/host_test/test_sample_window.c": {
-    "mtime": 1793023112.0088682,
-    "seen": 1796696705.490577,
-    "ast_hash": "47939c86fb31610ae96b339ab37ebdc9",
-    "semantic_hash": "47939c86fb31610ae96b339ab37ebdc9"
+    "mtime": 1796984858.2290998,
+    "seen": 1796995915.5341089,
+    "ast_hash": "1fbb4439f84965d4cdd32363278f6102",
+    "semantic_hash": "1fbb4439f84965d4cdd32363278f6102"
   },
   "firmware/esp32-sensor-node/host_test/test_sensor_health.c": {
     "mtime": 1793023112.0805132,
@@ -804,10 +804,10 @@
     "semantic_hash": "108fed73a9963e56e67157cb9810837b"
   },
   "firmware/esp32-sensor-node/host_test/test_telemetry_payload.c": {
-    "mtime": 1793023191.6405861,
-    "seen": 1796696705.4905791,
-    "ast_hash": "ba39dbe0ed2f3dcdf79f8ee5ee74dd18",
-    "semantic_hash": "ba39dbe0ed2f3dcdf79f8ee5ee74dd18"
+    "mtime": 1796984930.513768,
+    "seen": 1796995915.534116,
+    "ast_hash": "f5cf28791ab35b0ac2557d0a5c986fb9",
+    "semantic_hash": "f5cf28791ab35b0ac2557d0a5c986fb9"
   },
   "firmware/esp32-sensor-node/main/app_main.c": {
     "mtime": 1793022904.2866633,
@@ -822,10 +822,10 @@
     "semantic_hash": "0b13b80af0bc32725f66fdd01a7d6315"
   },
   "firmware/esp32-sensor-node/main/node_app.c": {
-    "mtime": 1794057282.7295463,
-    "seen": 1796696705.4905815,
-    "ast_hash": "f9c98df7a5587ed081eedf25a8bd83ff",
-    "semantic_hash": "f9c98df7a5587ed081eedf25a8bd83ff"
+    "mtime": 1796984817.5042598,
+    "seen": 1796995915.5341234,
+    "ast_hash": "e2b467dd1972c6886f986b6cfcdd4725",
+    "semantic_hash": "e2b467dd1972c6886f986b6cfcdd4725"
   },
   "firmware/esp32-sensor-node/main/node_app.h": {
     "mtime": 1793022904.2189052,
@@ -876,16 +876,16 @@
     "semantic_hash": "37e4e54fabaad57f7015a5ed01144626"
   },
   "gateway/algaops_gateway/analytics/evaluate.py": {
-    "mtime": 1794214323.167235,
-    "seen": 1796696705.490589,
-    "ast_hash": "a5ccdda552c5fe36e3d70184f6d0d51b",
-    "semantic_hash": "a5ccdda552c5fe36e3d70184f6d0d51b"
+    "mtime": 1796985968.2121286,
+    "seen": 1796995915.534146,
+    "ast_hash": "daf3396a131bbd974eab9e9ed714be95",
+    "semantic_hash": "daf3396a131bbd974eab9e9ed714be95"
   },
   "gateway/algaops_gateway/analytics/metrics.py": {
-    "mtime": 1793009716.7595153,
-    "seen": 1796696705.4905896,
-    "ast_hash": "d8206786c875332690f3cf324fe58bfe",
-    "semantic_hash": "d8206786c875332690f3cf324fe58bfe"
+    "mtime": 1796985517.4217625,
+    "seen": 1796995915.534152,
+    "ast_hash": "be96428e0da0bcfcc4d84d029d46d860",
+    "semantic_hash": "be96428e0da0bcfcc4d84d029d46d860"
   },
   "gateway/algaops_gateway/api/__init__.py": {
     "mtime": 1793009886.3756351,
@@ -900,10 +900,10 @@
     "semantic_hash": "dc3005dc9f1e4652593e38a802916c7f"
   },
   "gateway/algaops_gateway/api/routes_analytics.py": {
-    "mtime": 1796716420.066599,
-    "seen": 1796750105.125158,
-    "ast_hash": "78881c5e08d8a4535c318d678e18fddb",
-    "semantic_hash": "78881c5e08d8a4535c318d678e18fddb"
+    "mtime": 1796985472.8600223,
+    "seen": 1796995915.5341644,
+    "ast_hash": "ca181419378671b1fce5535ccec3977b",
+    "semantic_hash": "ca181419378671b1fce5535ccec3977b"
   },
   "gateway/algaops_gateway/api/routes_audit.py": {
     "mtime": 1793009074.08919,
@@ -930,10 +930,10 @@
     "semantic_hash": "9ac66e6ffa9b6e832657938555f8c739"
   },
   "gateway/algaops_gateway/api/routes_feedback.py": {
-    "mtime": 1793009065.6789296,
-    "seen": 1796696705.4905958,
-    "ast_hash": "af64077f9349985fc428e36e14ff01a5",
-    "semantic_hash": "af64077f9349985fc428e36e14ff01a5"
+    "mtime": 1796985471.940086,
+    "seen": 1796995915.534177,
+    "ast_hash": "1042791bf817697b29d8cfafafe32d72",
+    "semantic_hash": "1042791bf817697b29d8cfafafe32d72"
   },
   "gateway/algaops_gateway/api/routes_history.py": {
     "mtime": 1793009043.8876996,
@@ -1026,16 +1026,16 @@
     "semantic_hash": "703689d60b9a607a8cd793c5f96c8003"
   },
   "gateway/algaops_gateway/core/engine.py": {
-    "mtime": 1793021243.9103155,
-    "seen": 1796696705.49061,
-    "ast_hash": "bab8600a33e0d7b3ee31169a05e7e052",
-    "semantic_hash": "bab8600a33e0d7b3ee31169a05e7e052"
+    "mtime": 1796985246.4309795,
+    "seen": 1796995915.5342171,
+    "ast_hash": "68f736c9a7addd459237a471706b72e9",
+    "semantic_hash": "68f736c9a7addd459237a471706b72e9"
   },
   "gateway/algaops_gateway/core/libalgaops.py": {
-    "mtime": 1794069108.8052444,
-    "seen": 1796696705.4906106,
-    "ast_hash": "9c209eca3b1559c7e90421ad229c1415",
-    "semantic_hash": "9c209eca3b1559c7e90421ad229c1415"
+    "mtime": 1796985245.4827778,
+    "seen": 1796995915.5342195,
+    "ast_hash": "41cdb3494e5798355881f5822f44d497",
+    "semantic_hash": "41cdb3494e5798355881f5822f44d497"
   },
   "gateway/algaops_gateway/diagnostics/__init__.py": {
     "mtime": 1793008693.8189125,
@@ -1044,22 +1044,22 @@
     "semantic_hash": "30d10341f4f84aa7bfc3cacd9750797e"
   },
   "gateway/algaops_gateway/diagnostics/baseline_manager.py": {
-    "mtime": 1793008693.3839312,
-    "seen": 1796696705.4906125,
-    "ast_hash": "7e6af5ce0265e823391fc182e5e75731",
-    "semantic_hash": "7e6af5ce0265e823391fc182e5e75731"
+    "mtime": 1796985249.0113175,
+    "seen": 1796995915.534224,
+    "ast_hash": "31b05607c540888d8d7957ce09a7b044",
+    "semantic_hash": "31b05607c540888d8d7957ce09a7b044"
   },
   "gateway/algaops_gateway/diagnostics/decision.py": {
-    "mtime": 1793009280.9847162,
-    "seen": 1796696705.4906132,
-    "ast_hash": "4b528802d2398d68a4712ac892a9c555",
-    "semantic_hash": "4b528802d2398d68a4712ac892a9c555"
+    "mtime": 1796985248.1527677,
+    "seen": 1796995915.5342267,
+    "ast_hash": "83bc26b8d61aceed11b2ff2ebc3c07d5",
+    "semantic_hash": "83bc26b8d61aceed11b2ff2ebc3c07d5"
   },
   "gateway/algaops_gateway/diagnostics/feedback.py": {
-    "mtime": 1793008693.672051,
-    "seen": 1796696705.490614,
-    "ast_hash": "253a2d78673b33c6c2e59dba987fbbde",
-    "semantic_hash": "253a2d78673b33c6c2e59dba987fbbde"
+    "mtime": 1796985470.3438919,
+    "seen": 1796995915.5342286,
+    "ast_hash": "efefbfcbc2816ae5cd709f13bba645c7",
+    "semantic_hash": "efefbfcbc2816ae5cd709f13bba645c7"
   },
   "gateway/algaops_gateway/export/__init__.py": {
     "mtime": 1793008938.6214178,
@@ -1116,10 +1116,10 @@
     "semantic_hash": "f6c0ef940d2860a2ea1ee4bc3f0b2d7c"
   },
   "gateway/algaops_gateway/ingest/payload_schema.py": {
-    "mtime": 1793008810.9115803,
-    "seen": 1796696705.4906218,
-    "ast_hash": "36a6ff013e3a203909bed1b2487be5bd",
-    "semantic_hash": "36a6ff013e3a203909bed1b2487be5bd"
+    "mtime": 1796985247.227375,
+    "seen": 1796995915.5342546,
+    "ast_hash": "9dbff7cfc6807361e51bd3765dcb2f84",
+    "semantic_hash": "9dbff7cfc6807361e51bd3765dcb2f84"
   },
   "gateway/algaops_gateway/ingest/topics.py": {
     "mtime": 1793008583.9409187,
@@ -1134,10 +1134,10 @@
     "semantic_hash": "4d3b3262abdcaf78a93de774159dc082"
   },
   "gateway/algaops_gateway/pipeline.py": {
-    "mtime": 1794050295.2331815,
-    "seen": 1796696705.490624,
-    "ast_hash": "15421665e98f926bf2438b053b5f2fd2",
-    "semantic_hash": "15421665e98f926bf2438b053b5f2fd2"
+    "mtime": 1796985471.1236546,
+    "seen": 1796995915.534262,
+    "ast_hash": "f37d9bca0e80bc146c71e87cda971aa4",
+    "semantic_hash": "f37d9bca0e80bc146c71e87cda971aa4"
   },
   "gateway/algaops_gateway/retention.py": {
     "mtime": 1793063488.3574126,
@@ -1188,10 +1188,10 @@
     "semantic_hash": "9b64567432ef1bc6a17209db8e69184a"
   },
   "gateway/algaops_gateway/storage/repositories.py": {
-    "mtime": 1793021243.9123144,
-    "seen": 1796696705.4906309,
-    "ast_hash": "b0f185e9f0ee16574db3c256cdf3738a",
-    "semantic_hash": "b0f185e9f0ee16574db3c256cdf3738a"
+    "mtime": 1796985469.617868,
+    "seen": 1796995915.534288,
+    "ast_hash": "e95a22d32d9ccf902ab7ceb195557700",
+    "semantic_hash": "e95a22d32d9ccf902ab7ceb195557700"
   },
   "gateway/algaops_gateway/storage/writer_lock.py": {
     "mtime": 1793061937.9711194,
@@ -1332,10 +1332,10 @@
     "semantic_hash": "0d7edce924a2d417a6ad65cdcf47354c"
   },
   "gateway/tests/unit/test_core_binding.py": {
-    "mtime": 1793010134.3432596,
-    "seen": 1796696705.4906502,
-    "ast_hash": "90d7eceb1190cf1c38537c6e2df29fdf",
-    "semantic_hash": "90d7eceb1190cf1c38537c6e2df29fdf"
+    "mtime": 1796985688.186368,
+    "seen": 1796995915.5343647,
+    "ast_hash": "b7cfd0f37faee62dd5b817cd9cd777f3",
+    "semantic_hash": "b7cfd0f37faee62dd5b817cd9cd777f3"
   },
   "gateway/tests/unit/test_decision.py": {
     "mtime": 1793010134.6241477,
@@ -1362,10 +1362,10 @@
     "semantic_hash": "75ad2ffebdaf676ee6f7b52ae9d454e9"
   },
   "gateway/tests/unit/test_firmware_payload_contract.py": {
-    "mtime": 1793023241.4095984,
-    "seen": 1796696705.490654,
-    "ast_hash": "18c4c1e5d9ebc2d18630bc45e586b3b6",
-    "semantic_hash": "18c4c1e5d9ebc2d18630bc45e586b3b6"
+    "mtime": 1796985688.9741156,
+    "seen": 1796995915.534385,
+    "ast_hash": "4fdd86c1ee6cd7c13ad9e61a41b52492",
+    "semantic_hash": "4fdd86c1ee6cd7c13ad9e61a41b52492"
   },
   "gateway/tests/unit/test_freshness.py": {
     "mtime": 1793010189.2921753,
@@ -1464,10 +1464,10 @@
     "semantic_hash": "2911184f29d4b6c0f008e04591ff3243"
   },
   "schemas/technician_feedback.v1.schema.json": {
-    "mtime": 1793017600.6733227,
-    "seen": 1796696705.490667,
-    "ast_hash": "74daeb7ce55dfbc589e94688d6bfd0be",
-    "semantic_hash": "74daeb7ce55dfbc589e94688d6bfd0be"
+    "mtime": 1796985161.221695,
+    "seen": 1796995915.5344393,
+    "ast_hash": "16a8ce06f8789f73708adea577794231",
+    "semantic_hash": "16a8ce06f8789f73708adea577794231"
   },
   "schemas/telemetry_window.v1.schema.json": {
     "mtime": 1793017600.6673303,
@@ -1554,10 +1554,10 @@
     "semantic_hash": "4d330b5bb94f9e93c59784df18a200e5"
   },
   "simulator/algaops_sim/payload.py": {
-    "mtime": 1793009409.1974745,
-    "seen": 1796696705.490679,
-    "ast_hash": "f09b27c02752ff2a5371107084a46403",
-    "semantic_hash": "f09b27c02752ff2a5371107084a46403"
+    "mtime": 1796985916.2127173,
+    "seen": 1796995915.5344777,
+    "ast_hash": "89210b106d0ec1fc091720df819feb77",
+    "semantic_hash": "89210b106d0ec1fc091720df819feb77"
   },
   "simulator/algaops_sim/replay.py": {
     "mtime": 1793009471.4422884,
@@ -1566,16 +1566,16 @@
     "semantic_hash": "1324194dcdc444946c2902472d0efc38"
   },
   "simulator/algaops_sim/scenario.py": {
-    "mtime": 1793009821.0899186,
-    "seen": 1796696705.4906807,
-    "ast_hash": "ffff50b91001c69f443809a4fcb60dda",
-    "semantic_hash": "ffff50b91001c69f443809a4fcb60dda"
+    "mtime": 1796985914.7610028,
+    "seen": 1796995915.5344827,
+    "ast_hash": "db0a9702c81d429187745102b3370048",
+    "semantic_hash": "db0a9702c81d429187745102b3370048"
   },
   "simulator/algaops_sim/signal_model.py": {
-    "mtime": 1793009647.8023527,
-    "seen": 1796696705.4906814,
-    "ast_hash": "9a7d241a8400d1a2ba0d4e239e71ff29",
-    "semantic_hash": "9a7d241a8400d1a2ba0d4e239e71ff29"
+    "mtime": 1796985915.4802847,
+    "seen": 1796995915.5344844,
+    "ast_hash": "1381567de2e2a9e9241690f23b05929b",
+    "semantic_hash": "1381567de2e2a9e9241690f23b05929b"
   },
   "simulator/pyproject.toml": {
     "mtime": 1793009952.6672964,
@@ -1710,10 +1710,10 @@
     "semantic_hash": "e674ee5aa32e63b5cafceaf1232bc26c"
   },
   "simulator/tests/test_determinism.py": {
-    "mtime": 1793017530.9623587,
-    "seen": 1796696705.490699,
-    "ast_hash": "0e7dae92b07f3d9dfe90983180ad370a",
-    "semantic_hash": "0e7dae92b07f3d9dfe90983180ad370a"
+    "mtime": 1796985969.0312526,
+    "seen": 1796995915.5345707,
+    "ast_hash": "90ba82a3deab64d6ffbd74c629b02550",
+    "semantic_hash": "90ba82a3deab64d6ffbd74c629b02550"
   },
   "simulator/tests/test_faults.py": {
     "mtime": 1793017531.0727248,
@@ -1722,10 +1722,10 @@
     "semantic_hash": "24fd5f700e8aa998e38035af2c6a5192"
   },
   "simulator/tests/test_payload_conformance.py": {
-    "mtime": 1793017531.0121632,
-    "seen": 1796696705.4907005,
-    "ast_hash": "2da94b5641fb472a42f47d781bbc4091",
-    "semantic_hash": "2da94b5641fb472a42f47d781bbc4091"
+    "mtime": 1796985916.9605827,
+    "seen": 1796995915.534576,
+    "ast_hash": "1cab4890b8dcd22ddcec8a5c172a7b5f",
+    "semantic_hash": "1cab4890b8dcd22ddcec8a5c172a7b5f"
   },
   "simulator/tests/test_scenario_loader.py": {
     "mtime": 1793017531.1162803,
@@ -1794,10 +1794,10 @@
     "semantic_hash": "a06c04d45b61989dbcd4fbe18eaf141c"
   },
   "tools/rehearse_deployment.py": {
-    "mtime": 1794072539.0374742,
-    "seen": 1796696705.49071,
-    "ast_hash": "f166269cd4ecf1b110adc979d930626b",
-    "semantic_hash": "f166269cd4ecf1b110adc979d930626b"
+    "mtime": 1796985687.4987383,
+    "seen": 1796995915.534608,
+    "ast_hash": "a24da0f78dd5b88f54c98e04c2f683c0",
+    "semantic_hash": "a24da0f78dd5b88f54c98e04c2f683c0"
   },
   "tools/simulate_mqtt_runtime.py": {
     "mtime": 1794072539.0948558,
@@ -1812,10 +1812,10 @@
     "semantic_hash": "6158e935efb0add2d8e54637dee2dd2c"
   },
   "tools/verify_arm64_abi.py": {
-    "mtime": 1794071471.2996724,
-    "seen": 1796696705.4907122,
-    "ast_hash": "97196681d88d870eb42b7ccfa4b187c7",
-    "semantic_hash": "97196681d88d870eb42b7ccfa4b187c7"
+    "mtime": 1796986676.597778,
+    "seen": 1796995915.5346224,
+    "ast_hash": "30aa28d08a8bf78653aef4fdffbcc4ad",
+    "semantic_hash": "30aa28d08a8bf78653aef4fdffbcc4ad"
   },
   "tools/verify_deployment_config.py": {
     "mtime": 1794072103.4899466,
@@ -1842,10 +1842,10 @@
     "semantic_hash": "5c74c2b4537dcb111b4fe1ba400b2fa2"
   },
   "README.md": {
-    "mtime": 1796750010.8480434,
-    "seen": 1796750105.1257644,
-    "ast_hash": "7b972585ac9b94c88360b92313295768",
-    "semantic_hash": "7b972585ac9b94c88360b92313295768"
+    "mtime": 1796986620.6130192,
+    "seen": 1796995915.5346346,
+    "ast_hash": "1c75236f31f1e1c24290bc00cbcb42c5",
+    "semantic_hash": "1c75236f31f1e1c24290bc00cbcb42c5"
   },
   "THIRD_PARTY_NOTICES.md": {
     "mtime": 1793023765.835567,
@@ -1854,10 +1854,10 @@
     "semantic_hash": "edcf631e67695f2cbbd7cf4aa429c48d"
   },
   "algaops-assurance/CMakeLists.txt": {
-    "mtime": 1794071471.2598696,
-    "seen": 1796696705.4907186,
-    "ast_hash": "aeb8c8346535fd4c90a6726966df3c09",
-    "semantic_hash": "aeb8c8346535fd4c90a6726966df3c09"
+    "mtime": 1796984506.9117541,
+    "seen": 1796995915.5346367,
+    "ast_hash": "edefa3f62b0915d7673806e78b02dc37",
+    "semantic_hash": "edefa3f62b0915d7673806e78b02dc37"
   },
   "algaops-assurance/README.md": {
     "mtime": 1794219542.4387631,
@@ -1908,10 +1908,10 @@
     "semantic_hash": "1ae5b6aa29aee2f33aa98cfed6006452"
   },
   "docs/hardware-assembly.md": {
-    "mtime": 1793035637.1179001,
-    "seen": 1796696705.4907267,
-    "ast_hash": "5a431c47a5d3610e8ef370d754d30665",
-    "semantic_hash": "5a431c47a5d3610e8ef370d754d30665"
+    "mtime": 1796986619.0016317,
+    "seen": 1796995915.5346415,
+    "ast_hash": "741201da6bba03fe113d7eb8f80d53f3",
+    "semantic_hash": "741201da6bba03fe113d7eb8f80d53f3"
   },
   "docs/metrics-contract.md": {
     "mtime": 1794220505.6912346,
@@ -1920,10 +1920,10 @@
     "semantic_hash": "f915d160148d3d658931c17b33e7c4ac"
   },
   "docs/mqtt-contract.md": {
-    "mtime": 1793035505.176337,
-    "seen": 1796696705.4907281,
-    "ast_hash": "432c94a4f7ab313fe1a3fd3096ffc365",
-    "semantic_hash": "432c94a4f7ab313fe1a3fd3096ffc365"
+    "mtime": 1796986618.2013373,
+    "seen": 1796995915.5346437,
+    "ast_hash": "15a72f8a6a146bf64581eb5c16f2d2be",
+    "semantic_hash": "15a72f8a6a146bf64581eb5c16f2d2be"
   },
   "docs/quickstart.md": {
     "mtime": 1793035505.123085,
@@ -2028,10 +2028,10 @@
     "semantic_hash": "e79ebd39e6c4f80285e58232d5c5e2e7"
   },
   "dashboard/src/components/icon.ts": {
-    "mtime": 1796748258.2950299,
-    "seen": 1796750105.1247919,
-    "ast_hash": "650e3a1b517445e747b0cab7e59c1470",
-    "semantic_hash": "650e3a1b517445e747b0cab7e59c1470"
+    "mtime": 1796784942.5006976,
+    "seen": 1796995915.5339072,
+    "ast_hash": "4c009a70975467c1492efb5fe43f6034",
+    "semantic_hash": "4c009a70975467c1492efb5fe43f6034"
   },
   "dashboard/src/components/tooltip.ts": {
     "mtime": 1796747793.0098078,
@@ -2058,10 +2058,10 @@
     "semantic_hash": "b27140f28784a15454e8cd1e96e93eb0"
   },
   "gateway/algaops_gateway/analytics/pbr_assurance.py": {
-    "mtime": 1796716475.9800706,
-    "seen": 1796750105.1251428,
-    "ast_hash": "2e2cf63a23e1748a237ec8d864b38ce6",
-    "semantic_hash": "2e2cf63a23e1748a237ec8d864b38ce6"
+    "mtime": 1796985473.765655,
+    "seen": 1796995915.534154,
+    "ast_hash": "51f6e96f35abd2539e2da936c4255d13",
+    "semantic_hash": "51f6e96f35abd2539e2da936c4255d13"
   },
   "gateway/algaops_gateway/analytics/prognostics.py": {
     "mtime": 1796698460.9008446,
@@ -2124,16 +2124,16 @@
     "semantic_hash": "d5fa660f0d4729853c93059d7abf508b"
   },
   "viewer3d/app.js": {
-    "mtime": 1796717596.918166,
-    "seen": 1796750105.1257572,
-    "ast_hash": "307ccc100f18dfe9196a2936bd8a2d38",
-    "semantic_hash": "307ccc100f18dfe9196a2936bd8a2d38"
+    "mtime": 1796986514.3649912,
+    "seen": 1796995915.53463,
+    "ast_hash": "92fa26e17a393d0dc562941389116245",
+    "semantic_hash": "92fa26e17a393d0dc562941389116245"
   },
   "AGENTS.md": {
-    "mtime": 1796749816.2471707,
-    "seen": 1796750105.1257603,
-    "ast_hash": "b87b2dfd988e797fe487ea62bd93c088",
-    "semantic_hash": "b87b2dfd988e797fe487ea62bd93c088"
+    "mtime": 1796986801.6297405,
+    "seen": 1796995915.5346322,
+    "ast_hash": "c76a34c72cb07b153653b0bb3c8ff9ee",
+    "semantic_hash": "c76a34c72cb07b153653b0bb3c8ff9ee"
   },
   "docs/assets/proposal/AlgaOps_Proposal.md": {
     "mtime": 1794216983.9097362,
@@ -2142,10 +2142,10 @@
     "semantic_hash": "70377ea9944e782282c2cb76b24bea11"
   },
   "docs/project/ALGAOPS_AUTONOMOUS_DEVELOPMENT_LOG.md": {
-    "mtime": 1796717061.5819664,
-    "seen": 1796750105.1257706,
-    "ast_hash": "f1e2498db37bf2c518d6fb51c0dc9fc6",
-    "semantic_hash": "f1e2498db37bf2c518d6fb51c0dc9fc6"
+    "mtime": 1796987069.6803842,
+    "seen": 1796995915.534646,
+    "ast_hash": "70626d50d98dcbb7e844ae2c0b3ab9b1",
+    "semantic_hash": "70626d50d98dcbb7e844ae2c0b3ab9b1"
   },
   "docs/project/ALGAOPS_AUTONOMOUS_ROADMAP.md": {
     "mtime": 1796716964.3987222,
@@ -2154,10 +2154,10 @@
     "semantic_hash": "73977d33df86d00b2ca9be64b3038240"
   },
   "docs/project/ALGAOPS_CONFIGURATION_GUIDE.md": {
-    "mtime": 1796737299.8549294,
-    "seen": 1796750105.1257765,
-    "ast_hash": "a6114f532c6b8c313e2d3f999fb13d7e",
-    "semantic_hash": "a6114f532c6b8c313e2d3f999fb13d7e"
+    "mtime": 1796986619.8188033,
+    "seen": 1796995915.5346491,
+    "ast_hash": "7a352ef9e742129e7beb22cd2e35fa18",
+    "semantic_hash": "7a352ef9e742129e7beb22cd2e35fa18"
   },
   "docs/project/ALGAOPS_INDUSTRIAL_PBR_REALITY_ANALYSIS.md": {
     "mtime": 1796702044.6767762,
@@ -2172,16 +2172,16 @@
     "semantic_hash": "67629fb432f2311e25bbe36247308693"
   },
   "viewer3d/index.html": {
-    "mtime": 1796716879.149757,
-    "seen": 1796750105.1257892,
-    "ast_hash": "58c3d33f18778aadbece53f907790928",
-    "semantic_hash": "58c3d33f18778aadbece53f907790928"
+    "mtime": 1796982106.1849523,
+    "seen": 1796995915.5346534,
+    "ast_hash": "5f263b56145ecee733cb60b658cf99ae",
+    "semantic_hash": "5f263b56145ecee733cb60b658cf99ae"
   },
   "docs/assets/design/AlgaOps_3D_WebViewer_Preview.png": {
-    "mtime": 1796748626.1955779,
-    "seen": 1796750105.1257954,
-    "ast_hash": "d482d3773bca5574cd5d5fa03a107606",
-    "semantic_hash": "d482d3773bca5574cd5d5fa03a107606"
+    "mtime": 1796986757.4030976,
+    "seen": 1796995915.5346577,
+    "ast_hash": "4a6f5de55086180870d6e340eb39e2f9",
+    "semantic_hash": "4a6f5de55086180870d6e340eb39e2f9"
   },
   "docs/assets/design/AlgaOps_Evolved_Architecture.png": {
     "mtime": 1796748630.5710638,
@@ -2212,5 +2212,155 @@
     "seen": 1796750105.1258101,
     "ast_hash": "c03d5b6c5c5b70cfa155bb5b5e6cf27a",
     "semantic_hash": "c03d5b6c5c5b70cfa155bb5b5e6cf27a"
+  },
+  "algaops-assurance/include/fault_signature.h": {
+    "mtime": 1796983905.9181092,
+    "seen": 1796995915.533768,
+    "ast_hash": "ff008326a1a4437fe425d5f21702cf38",
+    "semantic_hash": "ff008326a1a4437fe425d5f21702cf38"
+  },
+  "algaops-assurance/src/fault_signature.c": {
+    "mtime": 1796986338.3122878,
+    "seen": 1796995915.5338018,
+    "ast_hash": "78324875e33318f2f30414c4c541aec4",
+    "semantic_hash": "78324875e33318f2f30414c4c541aec4"
+  },
+  "algaops-assurance/tests/test_fault_signature.c": {
+    "mtime": 1796984620.7665849,
+    "seen": 1796995915.533849,
+    "ast_hash": "a733522fb407a931c36790b04a9f51b9",
+    "semantic_hash": "a733522fb407a931c36790b04a9f51b9"
+  },
+  "dashboard/src/components/fault_hypotheses_card.ts": {
+    "mtime": 1796986568.2725296,
+    "seen": 1796995915.5339003,
+    "ast_hash": "53f5af22e7dc7721479ed381e7f25907",
+    "semantic_hash": "53f5af22e7dc7721479ed381e7f25907"
+  },
+  "dashboard/tests/unit/fault_hypotheses_card.test.ts": {
+    "mtime": 1796986515.213515,
+    "seen": 1796995915.5339732,
+    "ast_hash": "61c3d12b7d5d479aed772038a4041729",
+    "semantic_hash": "61c3d12b7d5d479aed772038a4041729"
+  },
+  "gateway/algaops_gateway/storage/migrations/0004_fault_hypotheses.sql": {
+    "mtime": 1796985468.7312703,
+    "seen": 1796995915.534283,
+    "ast_hash": "a7a1c65fb3c01c121c21ccf99c608fff",
+    "semantic_hash": "a7a1c65fb3c01c121c21ccf99c608fff"
+  },
+  "gateway/tests/unit/test_fault_hypotheses_gateway.py": {
+    "mtime": 1796985817.008571,
+    "seen": 1796995915.5343776,
+    "ast_hash": "42736c0467caeb2cf1825e1f353219e7",
+    "semantic_hash": "42736c0467caeb2cf1825e1f353219e7"
+  },
+  "schemas/diagnostic_event.v2.schema.json": {
+    "mtime": 1796985160.4064946,
+    "seen": 1796995915.5344253,
+    "ast_hash": "7c4e9c3d73529ec144f0638379d5d1f3",
+    "semantic_hash": "7c4e9c3d73529ec144f0638379d5d1f3"
+  },
+  "schemas/telemetry_window.v2.schema.json": {
+    "mtime": 1796985159.5216508,
+    "seen": 1796995915.5344439,
+    "ast_hash": "dca094f5ddec054925e8c8ae26a227ec",
+    "semantic_hash": "dca094f5ddec054925e8c8ae26a227ec"
+  },
+  "simulator/scenarios/baseline_spectral_modes.yaml": {
+    "mtime": 1796985940.1590474,
+    "seen": 1796995915.5344944,
+    "ast_hash": "1df03b6e3f40fc667c076914bc6f7487",
+    "semantic_hash": "1df03b6e3f40fc667c076914bc6f7487"
+  },
+  "simulator/scenarios/equipment_bearing_suspect.yaml": {
+    "mtime": 1796985966.615379,
+    "seen": 1796995915.534502,
+    "ast_hash": "e477f041c35922b5353ebb2ac56f93c7",
+    "semantic_hash": "e477f041c35922b5353ebb2ac56f93c7"
+  },
+  "simulator/scenarios/equipment_cavitation.yaml": {
+    "mtime": 1796985943.0879471,
+    "seen": 1796995915.5345044,
+    "ast_hash": "2d21ef590d66dc5713114ac41e3abee9",
+    "semantic_hash": "2d21ef590d66dc5713114ac41e3abee9"
+  },
+  "simulator/scenarios/equipment_cooling_thermal.yaml": {
+    "mtime": 1796986152.6231096,
+    "seen": 1796995915.5345066,
+    "ast_hash": "6a02c3301b2d8b2875798c854be57e24",
+    "semantic_hash": "6a02c3301b2d8b2875798c854be57e24"
+  },
+  "simulator/scenarios/equipment_electrical_2lf.yaml": {
+    "mtime": 1796985964.298409,
+    "seen": 1796995915.5345087,
+    "ast_hash": "8b174aceec3f73c3e4005a4c7c4573c1",
+    "semantic_hash": "8b174aceec3f73c3e4005a4c7c4573c1"
+  },
+  "simulator/scenarios/equipment_hydraulic_overload.yaml": {
+    "mtime": 1796986153.3547482,
+    "seen": 1796995915.534511,
+    "ast_hash": "3048d4f7b7de69a09c1d3e5a2c396f61",
+    "semantic_hash": "3048d4f7b7de69a09c1d3e5a2c396f61"
+  },
+  "simulator/scenarios/equipment_impeller_bpf.yaml": {
+    "mtime": 1796985943.7915506,
+    "seen": 1796995915.5345135,
+    "ast_hash": "612e24cc749d487333ea126f50ea16c3",
+    "semantic_hash": "612e24cc749d487333ea126f50ea16c3"
+  },
+  "simulator/scenarios/equipment_looseness.yaml": {
+    "mtime": 1796985942.3445733,
+    "seen": 1796995915.5345156,
+    "ast_hash": "b68f1687411953988dae03e3991250c0",
+    "semantic_hash": "b68f1687411953988dae03e3991250c0"
+  },
+  "simulator/scenarios/equipment_misalignment.yaml": {
+    "mtime": 1796985941.6285303,
+    "seen": 1796995915.534518,
+    "ast_hash": "c5af3cef0e89584dcb5a02a37c6d3a7c",
+    "semantic_hash": "c5af3cef0e89584dcb5a02a37c6d3a7c"
+  },
+  "simulator/scenarios/equipment_unbalance.yaml": {
+    "mtime": 1796985940.9002695,
+    "seen": 1796995915.5345232,
+    "ast_hash": "c654070919f8afab4b4806eecd53065e",
+    "semantic_hash": "c654070919f8afab4b4806eecd53065e"
+  },
+  "simulator/scenarios/sensor_fault_during_unbalance.yaml": {
+    "mtime": 1796985967.3563173,
+    "seen": 1796995915.534554,
+    "ast_hash": "251273d3af2665a5e1ff4ab4c5b0763c",
+    "semantic_hash": "251273d3af2665a5e1ff4ab4c5b0763c"
+  },
+  "tools/replay_vibration_dataset.py": {
+    "mtime": 1796986250.4781532,
+    "seen": 1796995915.53461,
+    "ast_hash": "ac82a90eaa3b4d052c883df78b61ba51",
+    "semantic_hash": "ac82a90eaa3b4d052c883df78b61ba51"
+  },
+  "tools/synth_waveform.py": {
+    "mtime": 1796986359.8340952,
+    "seen": 1796995915.5346146,
+    "ast_hash": "a918475f71b376338ffadc2f32347072",
+    "semantic_hash": "a918475f71b376338ffadc2f32347072"
+  },
+  "docs/fault-signatures-guide.md": {
+    "mtime": 1796986617.4620733,
+    "seen": 1796995915.5346391,
+    "ast_hash": "f87d9ef9b840300d30880a263289a77d",
+    "semantic_hash": "f87d9ef9b840300d30880a263289a77d"
+  },
+  "docs/project/ALGAOPS_FAULT_SIGNATURE_PLAN.md": {
+    "mtime": 1796986621.4393795,
+    "seen": 1796995915.5346513,
+    "ast_hash": "ffa04f9a4e28067cfaffd252af59e60a",
+    "semantic_hash": "ffa04f9a4e28067cfaffd252af59e60a"
+  },
+  "Laporan_Teknis_Komprehensif_AlgaOps_Assurance.pdf": {
+    "mtime": 1796981324.3119695,
+    "seen": 1796995915.5346558,
+    "ast_hash": "9b4a0fb0d7c8d55bfef04838b3327fca",
+    "semantic_hash": "9b4a0fb0d7c8d55bfef04838b3327fca"
   }
 }

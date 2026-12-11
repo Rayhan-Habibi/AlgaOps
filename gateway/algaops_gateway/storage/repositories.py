@@ -38,13 +38,16 @@ def update_node_status(tx: sqlite3.Connection, node_id: str, status: dict[str, A
 def insert_window(tx: sqlite3.Connection, *, node_id: str, boot_id: int, seq: int,
                   t_end_ms: int, received_ms: int, data_source: str, payload_digest: str,
                   record_json: str, record_digest: str, record: dict[str, Any]) -> int:
+    spec_obj = record.get("spec")
+    spec_json = json.dumps(spec_obj, sort_keys=True) if spec_obj is not None else None
     cur = tx.execute(
         "INSERT INTO windows (node_id, boot_id, seq, t_end_ms, received_ms, data_source, "
-        "payload_digest, record_json, record_digest, vib_rms_g, temp_c, current_a) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+        "payload_digest, record_json, record_digest, vib_rms_g, temp_c, current_a, spec_json) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
         "ON CONFLICT(node_id, boot_id, seq, payload_digest) DO NOTHING",
         (node_id, boot_id, seq, t_end_ms, received_ms, data_source, payload_digest, record_json,
-         record_digest, record.get("vib_rms_g"), record.get("temp_c"), record.get("current_a")))
+         record_digest, record.get("vib_rms_g"), record.get("temp_c"), record.get("current_a"),
+         spec_json))
     if cur.rowcount == 0:
         raise DuplicateWindow()
     return int(cur.lastrowid)
@@ -54,13 +57,17 @@ def insert_diagnostic(tx: sqlite3.Connection, *, window_id: int | None, doc: dic
                       decision_json: str, decision_digest: str, latency_ms: float | None) -> int:
     trust = doc["trust"]
     ref_ms = doc["timestamp_ms"] or doc["received_ms"]
+    hyps = doc.get("fault_hypotheses")
+    hyps_json = json.dumps(hyps, sort_keys=True) if hyps else None
     cur = tx.execute(
         "INSERT INTO diagnostics (window_id, node_id, kind, decided_ms, ref_ms, outcome, "
         "trust_score, is_trusted, flags, mode, method, alert_event, latency_ms, decision_json, "
-        "decision_digest) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "decision_digest, fault_hypotheses_json) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (window_id, doc["node_id"], doc["kind"], doc["decided_ms"], ref_ms, doc["outcome"],
          trust["score"], 1 if trust["trusted"] else 0, trust["flag_bits"], doc["mode"],
-         doc["method"], doc["alert"]["event"], latency_ms, decision_json, decision_digest))
+         doc["method"], doc["alert"]["event"], latency_ms, decision_json, decision_digest,
+         hyps_json))
     return int(cur.lastrowid)
 
 
@@ -107,11 +114,13 @@ def touch_alert(tx: sqlite3.Connection, alert_id: int, reason: str) -> None:
 
 
 def insert_baseline(tx: sqlite3.Connection, node_id: str, mode: str, created_ms: int, n: int,
-                    stats_json: str, stats_digest: str, source: dict[str, Any]) -> int:
+                    stats_json: str, stats_digest: str, source: dict[str, Any],
+                    spec_baseline_json: str | None = None) -> int:
     cur = tx.execute("INSERT INTO baselines (node_id, mode, status, created_ms, n, stats_json, "
-                     "stats_digest, source_json) VALUES (?, ?, 'candidate', ?, ?, ?, ?, ?)",
+                     "stats_digest, source_json, spec_baseline_json) "
+                     "VALUES (?, ?, 'candidate', ?, ?, ?, ?, ?, ?)",
                      (node_id, mode, created_ms, n, stats_json, stats_digest,
-                      json.dumps(source, sort_keys=True)))
+                      json.dumps(source, sort_keys=True), spec_baseline_json))
     return int(cur.lastrowid)
 
 
@@ -134,9 +143,13 @@ def retire_baseline(tx: sqlite3.Connection, baseline_id: int) -> None:
 
 
 def insert_feedback(tx: sqlite3.Connection, alert_id: int, verdict: str, note: str,
-                    technician: str, created_ms: int) -> int:
-    cur = tx.execute("INSERT INTO feedback (alert_id, verdict, note, technician, created_ms) "
-                     "VALUES (?, ?, ?, ?, ?)", (alert_id, verdict, note, technician, created_ms))
+                    technician: str, created_ms: int,
+                    confirmed_fault_code: str | None = None) -> int:
+    cur = tx.execute(
+        "INSERT INTO feedback (alert_id, verdict, note, technician, created_ms, confirmed_fault_code) "
+        "VALUES (?, ?, ?, ?, ?, ?)",
+        (alert_id, verdict, note, technician, created_ms, confirmed_fault_code),
+    )
     return int(cur.lastrowid)
 
 
@@ -215,3 +228,104 @@ def packet_counts(conn: sqlite3.Connection, node_id: str, since_ms: int) -> dict
     counts["duplicate_delivery"] = int(dup_delivery)
     counts["malformed"] = int(rejected)
     return counts
+
+
+def fault_summary(conn: sqlite3.Connection, since_ms: int,
+                  node_id: str | None = None) -> dict[str, Any]:
+    """Aggregate ranked C11 fault hypotheses over trusted CHECK_EQUIPMENT decisions."""
+    clauses = ["is_trusted = 1", "outcome = 'CHECK_EQUIPMENT'", "decided_ms >= ?"]
+    args: list[Any] = [since_ms]
+    if node_id:
+        clauses.append("node_id = ?")
+        args.append(node_id)
+    where = " AND ".join(clauses)
+    qrows = conn.execute(
+        f"SELECT node_id, decided_ms, fault_hypotheses_json FROM diagnostics "
+        f"WHERE {where} ORDER BY id DESC LIMIT 10000",
+        tuple(args),
+    ).fetchall()
+
+    total_equip = len(qrows)
+    with_hyps = 0
+    by_code: dict[str, dict[str, Any]] = {}
+    by_node: dict[str, dict[str, Any]] = {}
+
+    for r in qrows:
+        raw = r["fault_hypotheses_json"]
+        if not raw:
+            continue
+        try:
+            hyps = json.loads(raw)
+        except Exception:
+            continue
+        if not hyps:
+            continue
+        with_hyps += 1
+        nid = str(r["node_id"])
+        ts = int(r["decided_ms"])
+        node_entry = by_node.setdefault(nid, {
+            "node_id": nid,
+            "decisions_with_hypotheses": 0,
+            "top_counts": {},
+            "latest_ms": ts,
+            "latest_top": None,
+        })
+        node_entry["decisions_with_hypotheses"] += 1
+        if ts >= node_entry["latest_ms"]:
+            node_entry["latest_ms"] = ts
+            if node_entry["latest_top"] is None:
+                node_entry["latest_top"] = hyps[0]
+
+        for rank, h in enumerate(hyps):
+            code = str(h.get("code", "NONE"))
+            conf = float(h.get("confidence", 0.0))
+            entry = by_code.setdefault(code, {
+                "code": code,
+                "label": h.get("label", code),
+                "component": h.get("component", "UNKNOWN"),
+                "occurrences": 0,
+                "top1_count": 0,
+                "conf_sum": 0.0,
+                "max_confidence": 0.0,
+                "last_seen_ms": ts,
+                "action": h.get("action", ""),
+            })
+            entry["occurrences"] += 1
+            if rank == 0:
+                entry["top1_count"] += 1
+                node_entry["top_counts"][code] = node_entry["top_counts"].get(code, 0) + 1
+            entry["conf_sum"] += conf
+            if conf > entry["max_confidence"]:
+                entry["max_confidence"] = conf
+            if ts > entry["last_seen_ms"]:
+                entry["last_seen_ms"] = ts
+
+    items = []
+    for entry in by_code.values():
+        occ = entry["occurrences"]
+        items.append({
+            "code": entry["code"],
+            "label": entry["label"],
+            "component": entry["component"],
+            "occurrences": occ,
+            "top1_count": entry["top1_count"],
+            "mean_confidence": round(entry["conf_sum"] / occ, 3) if occ else 0.0,
+            "max_confidence": round(entry["max_confidence"], 3),
+            "last_seen_ms": entry["last_seen_ms"],
+            "action": entry["action"],
+        })
+    items.sort(key=lambda x: (-x["top1_count"], -x["occurrences"], -x["mean_confidence"], x["code"]))
+
+    return {
+        "since_ms": since_ms,
+        "node_id": node_id,
+        "advisory_only": True,
+        "disclaimer": (
+            "Inspection hypotheses ranked from trusted telemetry windows only — "
+            "not a certified ISO mechanical or bearing defect diagnosis."
+        ),
+        "total_equipment_decisions": total_equip,
+        "decisions_with_hypotheses": with_hyps,
+        "items": items,
+        "by_node": sorted(by_node.values(), key=lambda x: x["node_id"]),
+    }

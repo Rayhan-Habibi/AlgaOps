@@ -1,0 +1,11 @@
+schema: algaops.scenario.v1
+name: equipment_electrical_2lf
+description: |
+  Trusted STEADY telemetry with synthetic 2x line-frequency (100 Hz) electromagnetic vibration
+  from stator air-gap eccentricity or loose laminations. Expected: CHECK_EQUIPMENT with ELECTRICAL_2LF top-1.
+seed: 2106
+spectral: true
+baseline: baseline_spectral_modes
+duration_windows: 180
+equipment_faults:
+  - {type: electrical_2lf, start: 80, end: 180, factor: 2.3, ramp_windows: 15}

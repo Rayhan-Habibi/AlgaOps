@@ -4,6 +4,7 @@
 import type { Alert, Decision } from "../api/types";
 import { ApiError, api } from "../api/client";
 import { feedbackButtons } from "../components/feedback_buttons";
+import { faultHypothesesCard } from "../components/fault_hypotheses_card";
 import { trustBlock } from "../components/trust_score";
 import { OUTCOME_LABEL, fmtNumber, flagText, outcomeClass, shortHash } from "../util/format";
 import { fmtDateTime, fmtTime } from "../util/time";
@@ -32,6 +33,7 @@ function decisionDetail(d: DiagDetail): HTMLElement {
     dec.trust.flags.length ? h("ul", { class: "flags" }, ...dec.trust.flags.map((f) =>
       h("li", {}, h("code", {}, f), ` — ${flagText(f)}`))) : null,
     h("p", { class: "muted" }, `TrustGuard: ${dec.trust.explanation}`),
+    faultHypothesesCard(dec),
     h("dl", { class: "kv" },
       h("dt", {}, "Node / boot / seq"), h("dd", {}, `${dec.node_id} / ${dec.boot_id} / ${dec.seq}`),
       h("dt", {}, "Window end (node clock)"), h("dd", {}, fmtDateTime(dec.timestamp_ms)),
@@ -86,14 +88,17 @@ export function mountEvents(root: HTMLElement): () => void {
     replaceChildren(alertDetail, stateBox("loading", "loading alert…"));
     try {
       const r = await api.get<{ alert: Alert; decisions: Decision[]; feedback: { verdict: string; technician: string;
-        note: string; created_ms: number }[] }>(`/api/alerts/${id}`);
+        note: string; confirmed_fault_code?: string | null; created_ms: number }[] }>(`/api/alerts/${id}`);
       const a = r.alert;
       replaceChildren(alertDetail, h("h3", {}, `Alert #${a.id} · ${a.node_id}`),
         h("p", { class: outcomeClass(a.kind) }, `${OUTCOME_LABEL[a.kind]} · ${a.status} · opened ${fmtDateTime(a.opened_ms)}`),
         h("p", {}, a.last_reason),
         h("h4", {}, "Technician feedback"),
         r.feedback.length ? h("ul", {}, ...r.feedback.map((f) =>
-          h("li", {}, `${f.verdict} by ${f.technician} (${fmtDateTime(f.created_ms)}) ${f.note}`)))
+          h("li", {},
+            `${f.verdict} by ${f.technician} (${fmtDateTime(f.created_ms)}) `,
+            f.confirmed_fault_code ? h("span", { class: "chip info" }, f.confirmed_fault_code) : null,
+            f.note ? ` ${f.note}` : "")))
           : h("p", { class: "muted" }, "no feedback yet"),
         feedbackButtons(a.id, () => void showAlert(a.id)),
         h("h4", {}, `Decisions (${r.decisions.length})`),

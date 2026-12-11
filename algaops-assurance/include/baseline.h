@@ -81,4 +81,45 @@ int alga_feature_count(uint32_t mask);
 /** Constant label for a feature index ("vib_rms_g", ...). */
 ALGAOPS_API const char *alga_feature_name(int index);
 
+/* =========================================================================
+ * v2.1: Spectral baseline (Welford mean/std for trusted STEADY windows)
+ * ========================================================================= */
+
+#define ALGA_SB_V1       0
+#define ALGA_SB_V2       1
+#define ALGA_SB_A2LF     2
+#define ALGA_SB_ABPF     3
+#define ALGA_SB_HF       4
+#define ALGA_SB_KURTOSIS 5
+#define ALGA_SB_NONSYNC  6
+#define ALGA_SPEC_BASE_N 7
+#define ALGA_SBMASK(i)   (1u << (i))
+
+typedef struct {
+    uint32_t n;
+    uint32_t feature_mask;
+    int32_t  valid;
+    int32_t  _pad;
+    double   mean[ALGA_SPEC_BASE_N];
+    double   std[ALGA_SPEC_BASE_N];
+} AlgaSpecBaseline;
+
+typedef struct {
+    uint32_t n;
+    uint32_t count[ALGA_SPEC_BASE_N];
+    double   mean[ALGA_SPEC_BASE_N];
+    double   m2[ALGA_SPEC_BASE_N];
+} AlgaSpecBaselineBuilder;
+
+ALGAOPS_API void alga_spec_baseline_builder_init(AlgaSpecBaselineBuilder *b);
+ALGAOPS_API AlgaopsStatus alga_spec_baseline_builder_add(AlgaSpecBaselineBuilder *b,
+                                                         const AlgaSpectral *spec);
+ALGAOPS_API AlgaopsStatus alga_spec_baseline_builder_add_window(AlgaSpecBaselineBuilder *b,
+                                                                const AlgaWindow *w);
+ALGAOPS_API AlgaopsStatus alga_spec_baseline_builder_finish(const AlgaSpecBaselineBuilder *b,
+                                                            uint32_t min_samples,
+                                                            AlgaSpecBaseline *out);
+ALGAOPS_API AlgaopsStatus alga_spec_baseline_validate(const AlgaSpecBaseline *b);
+ALGAOPS_API const char *alga_spec_baseline_feature_name(int index);
+
 #endif /* BASELINE_H */

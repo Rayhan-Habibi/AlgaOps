@@ -22,6 +22,7 @@
 #define FEATURES_H
 
 #include "algaops_types.h"
+#include "algaops_export.h"
 
 #include <stddef.h>
 
@@ -79,5 +80,47 @@ AlgaopsStatus features_band_rms(const int16_t *xyz, uint32_t n, int axis,
 
 /** In-place radix-2 complex FFT on interleaved (re, im) floats; n power of 2. */
 AlgaopsStatus features_fft(float *data, uint32_t n);
+
+/** Configuration for physics-based spectral summary extraction (v2.1). */
+typedef struct {
+    bool     enabled;
+    double   f1_min_hz;           /**< 1x search lower bound (Hz), default 20  */
+    double   f1_max_hz;           /**< 1x search upper bound (Hz), default 60  */
+    double   f1_min_snr;          /**< peak/median ratio for valid 1x, def 4.0 */
+    uint32_t harm_halfwidth_bins; /**< +/- bins around harmonic, default 2     */
+    double   line_hz;             /**< AC mains frequency (Hz), default 50.0   */
+    double   hf_lo_hz;            /**< high-freq band start (Hz), default 200  */
+    int32_t  axial_axis;          /**< 0=X, 1=Y, 2=Z axis aligned with shaft   */
+    uint32_t impeller_blades;     /**< 0 disables BPF evaluation               */
+} AlgaSpectralConfig;
+
+static inline AlgaSpectralConfig alga_spectral_default_config(void)
+{
+    AlgaSpectralConfig c;
+    c.enabled             = false;
+    c.f1_min_hz           = 20.0;
+    c.f1_max_hz           = 60.0;
+    c.f1_min_snr          = 4.0;
+    c.harm_halfwidth_bins = 2u;
+    c.line_hz             = 50.0;
+    c.hf_lo_hz            = 200.0;
+    c.axial_axis          = 0;
+    c.impeller_blades     = 0u;
+    return c;
+}
+
+/**
+ * @brief Compute compact spectral summary + AC kurtosis & crest factor from
+ *        raw interleaved int16 accelerometer counts [x0,y0,z0,...].
+ *
+ * Portable C11, zero dynamic allocation; shared by ESP32 firmware, gateway
+ * (via ctypes), and offline dataset replay tools.
+ *
+ * @param work  caller-provided scratch buffer of 2*n floats.
+ */
+ALGAOPS_API AlgaopsStatus features_spectral_summary(const int16_t *xyz, uint32_t n,
+                                                    double g_per_lsb, double fs_hz,
+                                                    const AlgaSpectralConfig *cfg,
+                                                    float *work, AlgaSpectral *out);
 
 #endif /* FEATURES_H */

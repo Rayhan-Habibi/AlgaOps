@@ -127,6 +127,34 @@ static int test_ct_rms_removes_the_bias(void)
     return 0;
 }
 
+static int test_spectral_summary_and_gapped_skip(void)
+{
+    static float work[2 * 1024];
+    sample_window_t w;
+    sample_window_init(&w, g_buf, 1024);
+    for (int i = 0; i < 1024; i++) {
+        g_in[3 * i]     = 0;
+        g_in[3 * i + 1] = (int16_t)lround(200.0 * sin(2.0 * PI * 48.0 * i / 800.0));
+        g_in[3 * i + 2] = 0;
+    }
+    sample_window_add(&w, g_in, 1024);
+    AlgaSpectralConfig scfg = alga_spectral_default_config();
+    scfg.enabled = true;
+    AlgaSpectral sp;
+    ASSERT(sample_window_spectral(&w, ADXL345_G_PER_LSB_FULL_RES, 800.0, &scfg, work, &sp) == ALGAOPS_OK,
+           "complete 1024-sample window computes spectral summary");
+    ASSERT((sp.flags & ALGA_SPEC_F1_VALID) != 0u, "f1_hz detected");
+    ASSERT_NEAR(sp.f1_hz, 48.0, 0.25, "f1_hz ~ 48 Hz");
+
+    /* B5: gapped / overrun window MUST refuse spectral extraction */
+    sample_window_reset(&w);
+    sample_window_mark_overrun(&w, 4);
+    sample_window_add(&w, g_in, 1020);
+    ASSERT(sample_window_spectral(&w, ADXL345_G_PER_LSB_FULL_RES, 800.0, &scfg, work, &sp) == ALGAOPS_ERR_RANGE,
+           "overrun window skips FFT");
+    return 0;
+}
+
 int main(void)
 {
     printf("sample_window\n");
@@ -136,6 +164,7 @@ int main(void)
     RUN_TEST(test_features_match_the_signal);
     RUN_TEST(test_frozen_sensor_is_visible);
     RUN_TEST(test_ct_rms_removes_the_bias);
+    RUN_TEST(test_spectral_summary_and_gapped_skip);
     TEST_SUMMARY();
     return TEST_EXIT_CODE();
 }

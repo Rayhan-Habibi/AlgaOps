@@ -54,8 +54,13 @@ Optional CT (voltage output), bias network on the node board:
 
 * **Accelerometer**: rigidly on the pump or blower housing near the bearing or
   motor end shield — stud, two-component epoxy or a strong magnet base on
-  steel.  Not on plastic covers, guards or cable.  Note the orientation; keep
-  it the same after maintenance (or recapture baselines).
+  steel.  Not on plastic covers, guards or cable.  **Record the axial axis
+  orientation** (which PCB axis `X=0`, `Y=1`, or `Z=2` runs parallel to the
+  motor/pump shaft) and set the matching value in both ESP32 menuconfig
+  (`CONFIG_ALGAOPS_AXIAL_AXIS`) and `gateway/config/policy.default.toml`
+  (`[spectral] axial_axis`) so `UNBALANCE` vs `MISALIGNMENT` axial/radial
+  ratios remain physically valid.  Keep the exact orientation after maintenance
+  (or recapture baselines).
 * **Temperature probe**: pressed against the motor or casing surface with a
   metal clamp or pipe clip and a little thermal paste, insulated from air flow
   if possible.  It measures casing temperature, not fluid or culture temperature.

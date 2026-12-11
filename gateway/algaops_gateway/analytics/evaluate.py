@@ -21,11 +21,15 @@ from typing import Any
 
 from ..core.engine import NodeEngine, Policy
 from ..core.libalgaops import CoreLibrary
-from ..diagnostics.baseline_manager import BaselineCapture, baseline_to_stats
+from ..diagnostics.baseline_manager import (
+    BaselineCapture,
+    baseline_to_stats,
+    spec_baseline_to_stats,
+)
 from ..ingest.payload_schema import PayloadError, parse_telemetry
 from ..pipeline import Pipeline
 from ..storage.database import Database
-from .metrics import Confusion, latency_stats, rnd
+from .metrics import Confusion, FaultConfusion, latency_stats, rnd
 
 DISCLAIMER = ("SYNTHETIC evaluation: deterministic simulator scenarios designed by the project "
               "team. The numbers show how the implemented logic behaves on these scenarios; "
@@ -38,7 +42,19 @@ QUICK = ("normal_steady", "mode_transitions", "stuck_vibration", "missing_packet
          "out_of_range_spike", "non_finite_values", "malformed_payload", "self_test_failure",
          "sensor_disagreement", "equipment_vibration_anomaly", "equipment_thermal_anomaly",
          "suspicious_plus_blocking", "disconnect_reconnect_replay")
-FULL = QUICK + ("stuck_temperature", "normal_8h_replay")
+FAULT_SCENARIOS = (
+    "equipment_unbalance",
+    "equipment_misalignment",
+    "equipment_looseness",
+    "equipment_cavitation",
+    "equipment_impeller_bpf",
+    "equipment_electrical_2lf",
+    "equipment_hydraulic_overload",
+    "equipment_cooling_thermal",
+    "equipment_bearing_suspect",
+    "sensor_fault_during_unbalance",
+)
+FULL = QUICK + FAULT_SCENARIOS + ("stuck_temperature", "normal_8h_replay")
 
 BLOCKING_TRUTHS = ("sensor_fault", "transport_fault")
 # Latest detection (messages after onset) that still counts towards EDR (DEC-001): detectors
@@ -62,9 +78,10 @@ class SimClock:
         return self.t
 
 
-def build_baselines(lib: CoreLibrary, policy: Policy, scenario_name: str) -> list:
-    """Capture OFF/STARTUP/STEADY baselines from a commissioning scenario using
-    the same trusted-window rule as live capture."""
+def build_baselines_with_spec(lib: CoreLibrary, policy: Policy, scenario_name: str
+                              ) -> list[tuple[Any, Any]]:
+    """Capture OFF/STARTUP/STEADY baselines (and optional spectral baseline)
+    from a commissioning scenario using the same trusted-window rule as live capture."""
     replay, scen = _sim()
     sc = scen.load_scenario(scenario_name)
     events, _ = replay.generate_stream(sc)
@@ -88,14 +105,21 @@ def build_baselines(lib: CoreLibrary, policy: Policy, scenario_name: str) -> lis
         for c in caps.values():
             c.offer(sc.node_id, cw, d)
     eng.close()
-    out = []
+    out: list[tuple[Any, Any]] = []
     min_n = int(policy.effective.get("baseline.min_samples", 10))
     for mode, c in caps.items():
         s = c.sessions.get(sc.node_id)
         if s is None or s.accepted < min_n:
             continue
-        out.append(c.finish(s, min_n))
+        bl = c.finish(s, min_n)
+        spec_bl = c.finish_spec(s, min_n) if mode == "STEADY" else None
+        out.append((bl, spec_bl))
     return out
+
+
+def build_baselines(lib: CoreLibrary, policy: Policy, scenario_name: str) -> list:
+    """Capture OFF/STARTUP/STEADY baselines from a commissioning scenario."""
+    return [bl for bl, _ in build_baselines_with_spec(lib, policy, scenario_name)]
 
 
 def run_scenario(lib: CoreLibrary, policy: Policy, name: str, baselines: list | None,
@@ -110,10 +134,15 @@ def run_scenario(lib: CoreLibrary, policy: Policy, name: str, baselines: list | 
                         checkpoint_every_events=10**9, checkpoint_every_s=10**9)
         pipe.open()
         if baselines and sc.baseline not in (None, "none"):
-            for bl in baselines:
+            for item in baselines:
+                if isinstance(item, tuple):
+                    bl, spec_bl = item
+                else:
+                    bl, spec_bl = item, None
+                spec_stats = spec_baseline_to_stats(spec_bl) if spec_bl is not None else None
                 bid = pipe._store_baseline(sc.node_id, baseline_to_stats(bl),
                                            {"kind": "evaluation", "scenario": sc.baseline},
-                                           "baseline.imported")
+                                           "baseline.imported", spec_stats=spec_stats)
                 pipe._activate(bid)
         results: list[dict[str, Any]] = []
         timeouts: list[dict[str, Any]] = []
@@ -152,6 +181,7 @@ def run_scenario(lib: CoreLibrary, policy: Policy, name: str, baselines: list | 
             lab = e.label
             results.append({"t_ms": e.t_ms - sc.start_ms, "window": e.window_index,
                             "truth": lab.truth, "fault": lab.fault,
+                            "fault_code": getattr(lab, "fault_code", None),
                             "expected": list(lab.expected), "true_mode": lab.mode,
                             "outcome": outcome, "doc": doc})
         do_ticks((events[-1].t_ms if events else sc.start_ms) + 2000)
@@ -196,6 +226,7 @@ def summarize(sc, windows, results, timeouts, alerts, chain_events, proc_ms,
     trust = Confusion()
     equip = Confusion()
     b0 = Confusion()
+    fault_conf = FaultConfusion()
     methods = {m: Confusion() for m in METHODS}
     method_windows = Counter()
     correct = 0
@@ -225,6 +256,13 @@ def summarize(sc, windows, results, timeouts, alerts, chain_events, proc_ms,
             attribution_errors += 1
         if out == "CHECK_EQUIPMENT" and doc and not doc["trust"]["trusted"]:
             untrusted_equipment += 1
+        if doc:
+            hyps = doc.get("fault_hypotheses") or []
+            if not doc["trust"]["trusted"] and hyps:
+                fault_conf.untrusted_with_hypotheses += 1
+            actual_fc = r.get("fault_code")
+            if actual_fc and not sensorish and doc["trust"]["trusted"] and out == "CHECK_EQUIPMENT":
+                fault_conf.add(actual_fc, [h["code"] for h in hyps])
         if not sensorish and doc:
             equip.add(out == "CHECK_EQUIPMENT", truth == "equipment_fault")
             if doc["trust"]["trusted"] and doc["mode"] == "STEADY":
@@ -301,6 +339,7 @@ def summarize(sc, windows, results, timeouts, alerts, chain_events, proc_ms,
         "baseline_b0": b0.as_dict(),
         "attribution_errors": attribution_errors,
         "untrusted_check_equipment": untrusted_equipment,
+        "fault_signature": fault_conf.as_dict(),
         "mode_agreement": rnd(mode_hits["agree"] / mode_hits["evaluated"])
         if mode_hits["evaluated"] else None,
         "fault_events": events,
@@ -347,9 +386,21 @@ def evaluate(lib: CoreLibrary, policy: Policy, scenarios: tuple[str, ...] = QUIC
              baseline_scenario: str = "baseline_modes", keep_timeline: bool = False,
              durable: bool = False) -> dict[str, Any]:
     t0 = time.perf_counter()
-    baselines = build_baselines(lib, policy, baseline_scenario)
-    runs = [run_scenario(lib, policy, n, baselines, keep_timeline, durable=durable) for n in scenarios]
+    _, scen = _sim()
+    baselines_cache: dict[str, list[tuple[Any, Any]]] = {
+        baseline_scenario: build_baselines_with_spec(lib, policy, baseline_scenario),
+    }
+    runs = []
+    for n in scenarios:
+        sc = scen.load_scenario(n)
+        bname = sc.baseline if sc.baseline not in (None, "none") else None
+        if bname is not None and bname not in baselines_cache:
+            baselines_cache[bname] = build_baselines_with_spec(lib, policy, bname)
+        bl_for_sc = baselines_cache.get(bname) if bname is not None else None
+        runs.append(run_scenario(lib, policy, n, bl_for_sc, keep_timeline, durable=durable))
+    baselines = baselines_cache[baseline_scenario]
     overall_trust, overall_equip, overall_b0 = Confusion(), Confusion(), Confusion()
+    overall_fault = FaultConfusion()
     overall_methods = {m: Confusion() for m in METHODS}
     tally: Counter = Counter()
     for r in runs:
@@ -357,6 +408,19 @@ def evaluate(lib: CoreLibrary, policy: Policy, scenarios: tuple[str, ...] = QUIC
                          (r["equipment_detection"], overall_equip),
                          (r["baseline_b0"], overall_b0)):
             dst.merge(Confusion(src["tp"], src["fp"], src["tn"], src["fn"]))
+        fs = r.get("fault_signature")
+        if fs:
+            fc_tmp = FaultConfusion(
+                evaluated=fs["evaluated"],
+                top1_hits=fs["top1_hits"],
+                top3_hits=fs["top3_hits"],
+                untrusted_with_hypotheses=fs["untrusted_with_hypotheses"],
+            )
+            for c, d in fs["per_code"].items():
+                fc_tmp.per_code[c] = Confusion(d["tp"], d["fp"], d["tn"], d["fn"])
+            for act, row in fs["matrix"].items():
+                fc_tmp.matrix[act].update(row)
+            overall_fault.merge(fc_tmp)
         for m in METHODS:
             s = r["methods_steady"][m]
             overall_methods[m].merge(Confusion(s["tp"], s["fp"], s["tn"], s["fn"]))
@@ -410,18 +474,20 @@ def evaluate(lib: CoreLibrary, policy: Policy, scenarios: tuple[str, ...] = QUIC
         "sqlite_synchronous": "FULL" if durable else "OFF",
         "evidence_label": "SYNTHETIC SCENARIOS (HOST EVALUATOR ONLY — NOT PHYSICAL HARDWARE)",
         "baseline_scenario": baseline_scenario,
-        "baselines": [baseline_to_stats(b) for b in baselines],
+        "baselines": [baseline_to_stats(b) for b, _ in baselines],
         "scenarios": runs,
         "kpi": kpi_dict,
         "baselines_comparison": baselines_comp,
         "overall": {
             "trust_detection": overall_trust.as_dict(),
             "equipment_detection": overall_equip.as_dict(),
+            "fault_signature": overall_fault.as_dict(),
             "methods_steady": {m: c.as_dict() for m, c in overall_methods.items()},
             "baselines_comparison": baselines_comp,
             "kpi": kpi_dict,
             "attribution_errors": sum(r["attribution_errors"] for r in runs),
             "untrusted_check_equipment": sum(r["untrusted_check_equipment"] for r in runs),
+            "untrusted_with_hypotheses": overall_fault.untrusted_with_hypotheses,
             "alerts_in_8h_normal": normal8["alerts_opened"] if normal8 else None,
             "window_false_alarms_in_8h_normal": _false_alarm_windows(normal8) if normal8 else None,
         },

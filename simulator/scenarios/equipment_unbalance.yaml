@@ -1,0 +1,11 @@
+schema: algaops.scenario.v1
+name: equipment_unbalance
+description: |
+  Trusted STEADY telemetry with synthetic rotor/impeller mass unbalance (dominant radial 1X)
+  ramping from window 80. Expected: CHECK_EQUIPMENT with UNBALANCE top-1 hypothesis.
+seed: 2101
+spectral: true
+baseline: baseline_spectral_modes
+duration_windows: 180
+equipment_faults:
+  - {type: unbalance, start: 80, end: 180, factor: 2.6, ramp_windows: 15}

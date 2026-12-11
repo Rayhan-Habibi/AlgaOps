@@ -30,13 +30,16 @@ from ctypes import (
 )
 from pathlib import Path
 
-ABI_VERSION = 2
+ABI_VERSION = 3
 MAX_FEATURES = 4
 MAX_BANDS = 4
 HM_COUNT = 3
 MODE_COUNT = 4
 EXPLANATION_LEN = 1024
 HASH_BYTES = 32
+MAX_HYPOTHESES = 4
+MAX_EVIDENCE = 4
+SPEC_BASE_N = 7
 
 # presence bits (algaops_types.h)
 HAS_RECEIVED = 1 << 0
@@ -49,6 +52,27 @@ HAS_SELF_TEST = 1 << 6
 HAS_TIME_SYNC = 1 << 7
 HAS_NODE_FAULTS = 1 << 8
 HAS_BANDS = 1 << 9
+HAS_SPECTRAL = 1 << 10
+
+# AlgaSpectral.flags bits
+SPEC_F1_VALID = 1 << 0
+SPEC_BPF_VALID = 1 << 1
+SPEC_LOW_SNR = 1 << 2
+SPEC_2X_LF_AMBIGUOUS = 1 << 3
+
+SPEC_BASE_FEATURES = ("v1_g", "v2_g", "a2lf_g", "abpf_g", "hf_g", "kurtosis", "nonsync_ratio")
+HYP_STATUS = ("SKIPPED", "OK", "UNAVAILABLE")
+FAULT_CODES = (
+    "UNBALANCE",
+    "MISALIGNMENT",
+    "LOOSENESS",
+    "CAVITATION_AIRLOCK",
+    "IMPELLER_BPF",
+    "ELECTRICAL_2LF",
+    "HYDRAULIC_OVERLOAD",
+    "COOLING_THERMAL",
+    "BEARING_SUSPECT",
+)
 
 SELF_TEST = {"not_run": 0, "pass": 1, "fail": 2}
 
@@ -85,6 +109,39 @@ class CoreError(RuntimeError):
         self.status = status
 
 
+class AlgaSpectral(Structure):
+    _fields_ = [
+        ("f1_hz", c_double),
+        ("a1x_g", c_double * 3),
+        ("a2x_g", c_double * 3),
+        ("a3x_g", c_double),
+        ("aharm_g", c_double),
+        ("asub_g", c_double),
+        ("a2lf_g", c_double),
+        ("abpf_g", c_double),
+        ("hf_g", c_double),
+        ("nonsync_ratio", c_double),
+        ("kurtosis", c_double),
+        ("crest", c_double),
+        ("flags", c_uint32),
+        ("_pad", c_uint32),
+    ]
+
+
+class AlgaSpectralConfig(Structure):
+    _fields_ = [
+        ("enabled", ctypes.c_bool),
+        ("f1_min_hz", c_double),
+        ("f1_max_hz", c_double),
+        ("f1_min_snr", c_double),
+        ("harm_halfwidth_bins", c_uint32),
+        ("line_hz", c_double),
+        ("hf_lo_hz", c_double),
+        ("axial_axis", c_int32),
+        ("impeller_blades", c_uint32),
+    ]
+
+
 class AlgaWindow(Structure):
     _fields_ = [
         ("boot_id", c_uint32),
@@ -106,6 +163,7 @@ class AlgaWindow(Structure):
         ("temperature_c", c_double),
         ("current_a", c_double),
         ("band_rms_g", c_double * MAX_BANDS),
+        ("spec", AlgaSpectral),
     ]
 
 
@@ -118,6 +176,17 @@ class AlgaMethodResult(Structure):
         ("score", c_double),
         ("threshold", c_double),
         ("feature_z", c_double * MAX_FEATURES),
+    ]
+
+
+class AlgaFaultHypothesis(Structure):
+    _fields_ = [
+        ("code", c_int32),
+        ("component", c_int32),
+        ("confidence", c_double),
+        ("n_evidence", c_int32),
+        ("evidence_id", c_int32 * MAX_EVIDENCE),
+        ("evidence_val", c_double * MAX_EVIDENCE),
     ]
 
 
@@ -149,6 +218,9 @@ class AlgaDecision(Structure):
         ("completeness", c_double),
         ("explanation", c_char * EXPLANATION_LEN),
         ("reason", c_char * EXPLANATION_LEN),
+        ("n_hypotheses", c_int32),
+        ("hyp_status", c_int32),
+        ("hyp", AlgaFaultHypothesis * MAX_HYPOTHESES),
     ]
 
 
@@ -175,6 +247,26 @@ class AlgaBaselineBuilder(Structure):
     ]
 
 
+class AlgaSpecBaseline(Structure):
+    _fields_ = [
+        ("n", c_uint32),
+        ("feature_mask", c_uint32),
+        ("valid", c_int32),
+        ("_pad", c_int32),
+        ("mean", c_double * SPEC_BASE_N),
+        ("std", c_double * SPEC_BASE_N),
+    ]
+
+
+class AlgaSpecBaselineBuilder(Structure):
+    _fields_ = [
+        ("n", c_uint32),
+        ("count", c_uint32 * SPEC_BASE_N),
+        ("mean", c_double * SPEC_BASE_N),
+        ("m2", c_double * SPEC_BASE_N),
+    ]
+
+
 class AlgaAbiInfo(Structure):
     _fields_ = [
         (name, c_uint32)
@@ -185,14 +277,17 @@ class AlgaAbiInfo(Structure):
             "size_config",
             "size_baseline",
             "size_method_result",
+            "size_spec_baseline",
             "off_window_temperature",
             "off_window_band",
+            "off_window_spec",
             "off_decision_outcome",
             "off_decision_methods",
             "off_decision_alert_event",
             "off_decision_completeness",
             "off_decision_explanation",
             "off_decision_reason",
+            "off_decision_hyp",
             "off_baseline_cov",
         )
     ]
@@ -301,6 +396,9 @@ class CoreLibrary:
         F("algaops_engine_set_baseline", c_int, c_void_p, POINTER(AlgaBaseline))
         F("algaops_engine_clear_baseline", c_int, c_void_p, c_int)
         F("algaops_engine_get_baseline", c_int, c_void_p, c_int, POINTER(AlgaBaseline))
+        F("algaops_engine_set_spec_baseline", c_int, c_void_p, POINTER(AlgaSpecBaseline))
+        F("algaops_engine_clear_spec_baseline", c_int, c_void_p)
+        F("algaops_engine_get_spec_baseline", c_int, c_void_p, POINTER(AlgaSpecBaseline))
         F("algaops_engine_process", c_int, c_void_p, POINTER(AlgaWindow), POINTER(AlgaDecision))
         F("algaops_engine_tick", c_int, c_void_p, c_uint64, POINTER(AlgaDecision), POINTER(c_int))
         F("algaops_engine_report_malformed", c_int, c_void_p, c_uint64, c_char_p,
@@ -313,6 +411,11 @@ class CoreLibrary:
         F("algaops_mode_str", c_char_p, c_int)
         F("algaops_method_str", c_char_p, c_int)
         F("algaops_alert_event_str", c_char_p, c_int)
+        F("algaops_fault_code_str", c_char_p, c_int)
+        F("algaops_component_str", c_char_p, c_int)
+        F("algaops_evidence_str", c_char_p, c_int)
+        F("algaops_hyp_status_str", c_char_p, c_int)
+        F("algaops_fault_action_str", c_char_p, c_int)
         F("diagnostic_outcome_str", c_char_p, c_int)
         F("trustguard_flag_name", c_char_p, c_uint32)
         F("trustguard_blocking_flags", c_uint32)
@@ -323,6 +426,16 @@ class CoreLibrary:
         F("alga_baseline_builder_finish", c_int, POINTER(AlgaBaselineBuilder), c_int, c_uint32,
           POINTER(AlgaBaseline))
         F("alga_baseline_validate", c_int, POINTER(AlgaBaseline))
+        F("alga_spec_baseline_builder_init", None, POINTER(AlgaSpecBaselineBuilder))
+        F("alga_spec_baseline_builder_add", c_int, POINTER(AlgaSpecBaselineBuilder),
+          POINTER(AlgaSpectral))
+        F("alga_spec_baseline_builder_add_window", c_int, POINTER(AlgaSpecBaselineBuilder),
+          POINTER(AlgaWindow))
+        F("alga_spec_baseline_builder_finish", c_int, POINTER(AlgaSpecBaselineBuilder), c_uint32,
+          POINTER(AlgaSpecBaseline))
+        F("alga_spec_baseline_validate", c_int, POINTER(AlgaSpecBaseline))
+        F("features_spectral_summary", c_int, POINTER(ctypes.c_int16), c_uint32, c_double,
+          c_double, POINTER(AlgaSpectralConfig), POINTER(ctypes.c_float), POINTER(AlgaSpectral))
         F("ascon_hash256", None, c_char_p, c_size_t, POINTER(ctypes.c_uint8 * HASH_BYTES))
         F("ascon_hash256_init", None, POINTER(AsconHash256Ctx))
         F("ascon_hash256_update", None, POINTER(AsconHash256Ctx), c_char_p, c_size_t)
@@ -340,14 +453,17 @@ class CoreLibrary:
             "size_decision": ctypes.sizeof(AlgaDecision),
             "size_baseline": ctypes.sizeof(AlgaBaseline),
             "size_method_result": ctypes.sizeof(AlgaMethodResult),
+            "size_spec_baseline": ctypes.sizeof(AlgaSpecBaseline),
             "off_window_temperature": AlgaWindow.temperature_c.offset,
             "off_window_band": AlgaWindow.band_rms_g.offset,
+            "off_window_spec": AlgaWindow.spec.offset,
             "off_decision_outcome": AlgaDecision.outcome.offset,
             "off_decision_methods": AlgaDecision.methods.offset,
             "off_decision_alert_event": AlgaDecision.alert_event.offset,
             "off_decision_completeness": AlgaDecision.completeness.offset,
             "off_decision_explanation": AlgaDecision.explanation.offset,
             "off_decision_reason": AlgaDecision.reason.offset,
+            "off_decision_hyp": AlgaDecision.hyp.offset,
             "off_baseline_cov": AlgaBaseline.cov.offset,
         }
         bad = {k: (getattr(info, k), v) for k, v in expected.items() if getattr(info, k) != v}

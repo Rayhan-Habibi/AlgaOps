@@ -24,9 +24,9 @@
  * Versioning
  * ========================================================================= */
 #define ALGAOPS_VERSION_MAJOR 2
-#define ALGAOPS_VERSION_MINOR 0
+#define ALGAOPS_VERSION_MINOR 1
 #define ALGAOPS_VERSION_PATCH 0
-#define ALGAOPS_VERSION_STR   "2.0.0"
+#define ALGAOPS_VERSION_STR   "2.1.0"
 
 /* =========================================================================
  * Physical measurement record
@@ -401,6 +401,31 @@ typedef enum {
 #define ALGA_HAS_TIME_SYNC     (1u << 7)  /**< time_synced valid             */
 #define ALGA_HAS_NODE_FAULTS   (1u << 8)  /**< node_fault_flags valid        */
 #define ALGA_HAS_BANDS         (1u << 9)  /**< band_rms_g valid              */
+#define ALGA_HAS_SPECTRAL      (1u << 10) /**< spec (AlgaSpectral) valid     */
+
+/** Bitmask flags inside AlgaSpectral.flags. */
+#define ALGA_SPEC_F1_VALID        (1u << 0) /**< 1x shaft peak passed SNR    */
+#define ALGA_SPEC_BPF_VALID       (1u << 1) /**< BPF <= 0.4*fs and blades>0  */
+#define ALGA_SPEC_LOW_SNR         (1u << 2) /**< 1x peak below f1_min_snr    */
+#define ALGA_SPEC_2X_LF_AMBIGUOUS (1u << 3) /**< |2*f1 - 2*line_hz| < 2 bins */
+
+/** Compact physics-based spectral summary computed per 1024-sample window. */
+typedef struct {
+    double   f1_hz;          /**< fundamental 1x frequency (Hz), NAN if low SNR */
+    double   a1x_g[3];       /**< 1x band RMS per axis X/Y/Z (g)                */
+    double   a2x_g[3];       /**< 2x band RMS per axis X/Y/Z (g)                */
+    double   a3x_g;          /**< 3x vector band RMS (g)                        */
+    double   aharm_g;        /**< RSS of 4x..Nx harmonics <= 0.4*fs (g)         */
+    double   asub_g;         /**< 0.5x sub-harmonic vector RMS (g)              */
+    double   a2lf_g;         /**< 2x mains line frequency vector RMS (g)        */
+    double   abpf_g;         /**< blade-pass freq vector RMS (g), NAN if n/a    */
+    double   hf_g;           /**< high-freq band [hf_lo_hz, 0.4*fs] RMS (g)     */
+    double   nonsync_ratio;  /**< non-harmonic energy / total energy [0, 1]     */
+    double   kurtosis;       /**< AC vibration kurtosis (~3 Gaussian, >5 shock) */
+    double   crest;          /**< AC vector crest factor max(|v_ac|) / rms_mag  */
+    uint32_t flags;          /**< ALGA_SPEC_* bitmask                           */
+    uint32_t _pad;
+} AlgaSpectral;
 
 /** Self-test states reported by the node. */
 #define ALGA_SELF_TEST_NOT_RUN 0
@@ -448,6 +473,7 @@ typedef struct {
     double   temperature_c;
     double   current_a;          /**< RMS current                             */
     double   band_rms_g[ALGA_MAX_BANDS];
+    AlgaSpectral spec;           /**< v2.1 / ABI v3 spectral summary          */
 } AlgaWindow;
 
 /** Operating modes of the monitored pump/blower. */

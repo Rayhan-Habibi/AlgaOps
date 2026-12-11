@@ -19,6 +19,7 @@ def schema(name):
 
 
 TELEMETRY = schema("telemetry_window.v1.schema.json")
+TELEMETRY_V2 = schema("telemetry_window.v2.schema.json")
 STATUS = schema("node_status.v1.schema.json")
 
 
@@ -34,7 +35,8 @@ def test_payloads_validate(sc):
         if e.label and e.label.fault == "malformed":
             continue
         doc = json.loads(e.payload)
-        jsonschema.validate(doc, TELEMETRY)
+        sc_schema = TELEMETRY_V2 if doc.get("schema") == "algaops.telemetry_window.v2" else TELEMETRY
+        jsonschema.validate(doc, sc_schema)
         parse_telemetry(e.payload, e.t_ms, sc.node_id)      # gateway accepts it
         assert doc["source"] == "simulator"
         assert not {"label", "truth", "expected", "fault"} & set(doc)

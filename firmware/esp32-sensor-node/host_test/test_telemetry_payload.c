@@ -168,6 +168,39 @@ static node_status_t online_status(void)
     return s;
 }
 
+static int test_v2_spectral_payload(void)
+{
+    telemetry_record_t r = sample_record();
+    r.spec_present = true;
+    r.spec_valid = true;
+    r.spec.f1_hz = 48.3f;
+    r.spec.a1x_g[0] = 0.05f; r.spec.a1x_g[1] = 0.28f; r.spec.a1x_g[2] = 0.27f;
+    r.spec.a2x_g[0] = 0.02f; r.spec.a2x_g[1] = 0.04f; r.spec.a2x_g[2] = 0.04f;
+    r.spec.a3x_g = 0.02f;
+    r.spec.aharm_g = 0.01f;
+    r.spec.asub_g = 0.005f;
+    r.spec.a2lf_g = 0.015f;
+    r.spec.abpf_g = NAN;
+    r.spec.hf_g = 0.03f;
+    r.spec.nonsync_ratio = 0.12f;
+    r.spec.kurtosis = 2.8f;
+    r.spec.crest = 2.9f;
+    r.spec.flags = 1u;
+    int n = telemetry_payload_build(g_buf, sizeof(g_buf), NODE, FW, &r, &SYNCED);
+    ASSERT(n > 0 && (size_t)n < TELEMETRY_PAYLOAD_MAX, "v2 payload fits within 1536 bytes");
+    ASSERT(contains(g_buf, "\"schema\":\"algaops.telemetry_window.v2\""), "v2 schema id");
+    ASSERT(contains(g_buf, "\"spec\":{\"f1_hz\":48.300"), "spec f1_hz");
+    ASSERT(contains(g_buf, "\"abpf_g\":null"), "NaN abpf_g serialized as null");
+    ASSERT(contains(g_buf, "\"crest\":2.900"), "crest serialized");
+
+    /* Incomplete/gapped window emits null spectral fields */
+    r.spec_valid = false;
+    r.spec.flags = 0u;
+    n = telemetry_payload_build(g_buf, sizeof(g_buf), NODE, FW, &r, &SYNCED);
+    ASSERT(n > 0 && contains(g_buf, "\"spec\":{\"f1_hz\":null"), "null spec when invalid");
+    return 0;
+}
+
 static int test_status_messages(void)
 {
     node_status_t s = online_status();
@@ -232,6 +265,25 @@ static int emit(const char *dir)
     rc |= telemetry_payload_build(g_buf, sizeof(g_buf), NODE, FW, &r, &none) < 0;
     rc |= write_file(dir, "telemetry_nulls_unsynced.json", g_buf);
 
+    r = sample_record();
+    r.spec_present = true;
+    r.spec_valid = true;
+    r.spec.f1_hz = 48.3f;
+    r.spec.a1x_g[0] = 0.05f; r.spec.a1x_g[1] = 0.28f; r.spec.a1x_g[2] = 0.27f;
+    r.spec.a2x_g[0] = 0.02f; r.spec.a2x_g[1] = 0.04f; r.spec.a2x_g[2] = 0.04f;
+    r.spec.a3x_g = 0.02f;
+    r.spec.aharm_g = 0.01f;
+    r.spec.asub_g = 0.005f;
+    r.spec.a2lf_g = 0.015f;
+    r.spec.abpf_g = NAN;
+    r.spec.hf_g = 0.03f;
+    r.spec.nonsync_ratio = 0.12f;
+    r.spec.kurtosis = 2.8f;
+    r.spec.crest = 2.9f;
+    r.spec.flags = 1u;
+    rc |= telemetry_payload_build(g_buf, sizeof(g_buf), NODE, FW, &r, &SYNCED) < 0;
+    rc |= write_file(dir, "telemetry_v2_spectral.json", g_buf);
+
     node_status_t s = online_status();
     rc |= status_payload_build(g_buf, sizeof(g_buf), NODE, &s) < 0;
     rc |= write_file(dir, "status_online.json", g_buf);
@@ -257,6 +309,7 @@ int main(int argc, char **argv)
     RUN_TEST(test_full_window);
     RUN_TEST(test_invalid_measurements_are_null);
     RUN_TEST(test_rejects_bad_input);
+    RUN_TEST(test_v2_spectral_payload);
     RUN_TEST(test_status_messages);
     TEST_SUMMARY();
     return TEST_EXIT_CODE();

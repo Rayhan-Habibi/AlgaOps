@@ -99,11 +99,12 @@ int telemetry_payload_build(char *buf, size_t len, const char *node_id, const ch
     int64_t t_end = time_base_to_ms(tb, r->t_end_mono_us);
     int64_t t_start = t_end >= (int64_t)r->window_ms ? t_end - (int64_t)r->window_ms : 0;
 
-    jb_printf(&j, "{\"schema\":\"" TELEMETRY_SCHEMA "\",\"node_id\":\"%s\",\"boot_id\":%lu,"
+    const char *schema_id = r->spec_present ? TELEMETRY_SCHEMA_V2 : TELEMETRY_SCHEMA;
+    jb_printf(&j, "{\"schema\":\"%s\",\"node_id\":\"%s\",\"boot_id\":%lu,"
               "\"seq\":%lu,\"t_start_ms\":%lld,\"t_end_ms\":%lld,\"window_ms\":%lu,"
               "\"time_synced\":%s,\"sample_rate_hz\":",
-              node_id, (unsigned long)r->boot_id, (unsigned long)r->seq, (long long)t_start,
-              (long long)t_end, (unsigned long)r->window_ms,
+              schema_id, node_id, (unsigned long)r->boot_id, (unsigned long)r->seq,
+              (long long)t_start, (long long)t_end, (unsigned long)r->window_ms,
               (tb && tb->synced) ? "true" : "false");
     jb_num(&j, r->sample_rate_hz, 1);
     jb_printf(&j, ",\"samples_expected\":%lu,\"samples_valid\":%lu,\"vib\":{\"rms_g\":",
@@ -124,6 +125,31 @@ int telemetry_payload_build(char *buf, size_t len, const char *node_id, const ch
         jb_printf(&j, ",\"current_a\":");
         if (r->current_valid) jb_num(&j, r->current_a, 3);
         else                  jb_printf(&j, "null");
+    }
+    if (r->spec_present) {
+        jb_printf(&j, ",\"spec\":{");
+        if (r->spec_valid) {
+            const telemetry_spec_t *sp = &r->spec;
+            jb_printf(&j, "\"f1_hz\":");        jb_num(&j, sp->f1_hz, 3);
+            jb_printf(&j, ",\"a1x_g\":");       jb_triple(&j, sp->a1x_g, 5);
+            jb_printf(&j, ",\"a2x_g\":");       jb_triple(&j, sp->a2x_g, 5);
+            jb_printf(&j, ",\"a3x_g\":");       jb_num(&j, sp->a3x_g, 5);
+            jb_printf(&j, ",\"aharm_g\":");     jb_num(&j, sp->aharm_g, 5);
+            jb_printf(&j, ",\"asub_g\":");      jb_num(&j, sp->asub_g, 5);
+            jb_printf(&j, ",\"a2lf_g\":");      jb_num(&j, sp->a2lf_g, 5);
+            jb_printf(&j, ",\"abpf_g\":");      jb_num(&j, sp->abpf_g, 5);
+            jb_printf(&j, ",\"hf_g\":");        jb_num(&j, sp->hf_g, 5);
+            jb_printf(&j, ",\"nonsync_ratio\":"); jb_num(&j, sp->nonsync_ratio, 4);
+            jb_printf(&j, ",\"kurtosis\":");    jb_num(&j, sp->kurtosis, 3);
+            jb_printf(&j, ",\"crest\":");       jb_num(&j, sp->crest, 3);
+            jb_printf(&j, ",\"flags\":%lu}",    (unsigned long)sp->flags);
+        } else {
+            jb_printf(&j, "\"f1_hz\":null,\"a1x_g\":[null,null,null],\"a2x_g\":[null,null,null],"
+                          "\"a3x_g\":null,\"aharm_g\":null,\"asub_g\":null,\"a2lf_g\":null,"
+                          "\"abpf_g\":null,\"hf_g\":null,\"nonsync_ratio\":null,"
+                          "\"kurtosis\":null,\"crest\":null,\"flags\":%lu}",
+                      (unsigned long)r->spec.flags);
+        }
     }
     jb_printf(&j, ",\"self_test\":\"%s\",\"faults\":[",
               node_self_test_str((node_self_test_t)r->self_test));

@@ -1475,6 +1475,110 @@ progress { width: 100%; accent-color: var(--teal); }
   }
 }
 
+/* Fault-Signature Inspection Hypotheses Card (PROP-002 / PROP-009) */
+.hyp-box {
+  margin-top: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--surface-2);
+  border: 1.5px solid var(--equip-border);
+  border-radius: var(--radius-sm);
+}
+.hyp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+}
+.hyp-head-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ocean-deep);
+}
+.hyp-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+.hyp-item {
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.hyp-row-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-1);
+}
+.hyp-rank {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--equip-text);
+}
+.hyp-title {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ocean-deep);
+}
+.hyp-comp {
+  font-size: 12px;
+  padding: 2px var(--sp-2);
+}
+.hyp-conf {
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--equip-text);
+}
+.hyp-bar {
+  height: 6px;
+  background: var(--border);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  margin: var(--sp-1) 0 var(--sp-2);
+}
+.hyp-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--equip);
+  border-radius: var(--radius-full);
+}
+.hyp-ev-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+  margin-bottom: var(--sp-1);
+}
+.hyp-ev {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px var(--sp-2);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+}
+.hyp-action {
+  margin: var(--sp-1) 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.hyp-disclaimer {
+  margin: var(--sp-2) 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
 /* Responsive Breakpoints (clean down to 375px phone without horizontal scroll) */
 @media (max-width: 1080px) {
   .pipeline-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

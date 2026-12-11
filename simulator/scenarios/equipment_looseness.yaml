@@ -1,0 +1,11 @@
+schema: algaops.scenario.v1
+name: equipment_looseness
+description: |
+  Trusted STEADY telemetry with synthetic mechanical looseness (rich 3X..12X harmonics and 0.5X sub-harmonics)
+  ramping from window 80. Expected: CHECK_EQUIPMENT with LOOSENESS top-1 hypothesis.
+seed: 2103
+spectral: true
+baseline: baseline_spectral_modes
+duration_windows: 180
+equipment_faults:
+  - {type: looseness, start: 80, end: 180, factor: 2.5, ramp_windows: 15}

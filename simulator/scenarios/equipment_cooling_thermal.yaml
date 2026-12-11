@@ -1,0 +1,11 @@
+schema: algaops.scenario.v1
+name: equipment_cooling_thermal
+description: |
+  Trusted STEADY telemetry with synthetic motor cooling fan shroud blockage / outdoor solar overheating
+  (temperature +14 C while vibration and current stay near baseline). Expected: CHECK_EQUIPMENT with COOLING_THERMAL top-1.
+seed: 2108
+spectral: true
+baseline: baseline_spectral_modes
+duration_windows: 180
+equipment_faults:
+  - {type: cooling_thermal, start: 80, end: 180, delta_c: 20.0, ramp_windows: 12}

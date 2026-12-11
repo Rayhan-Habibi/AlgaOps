@@ -20,10 +20,27 @@
 
 #include "sensor_hal.h"
 
-#define TELEMETRY_SCHEMA "algaops.telemetry_window.v1"
-#define STATUS_SCHEMA    "algaops.node_status.v1"
-#define NODE_ID_MAX_LEN  64
-#define TELEMETRY_PAYLOAD_MAX 1024
+#define TELEMETRY_SCHEMA    "algaops.telemetry_window.v1"
+#define TELEMETRY_SCHEMA_V2 "algaops.telemetry_window.v2"
+#define STATUS_SCHEMA       "algaops.node_status.v1"
+#define NODE_ID_MAX_LEN     64
+#define TELEMETRY_PAYLOAD_MAX 1536
+
+typedef struct {
+    float    f1_hz;
+    float    a1x_g[3];
+    float    a2x_g[3];
+    float    a3x_g;
+    float    aharm_g;
+    float    asub_g;
+    float    a2lf_g;
+    float    abpf_g;
+    float    hf_g;
+    float    nonsync_ratio;
+    float    kurtosis;
+    float    crest;
+    uint32_t flags;
+} telemetry_spec_t;
 
 typedef struct {
     uint32_t i2c_errors;
@@ -56,6 +73,9 @@ typedef struct {
     float    current_a;
     uint8_t  self_test;            /* node_self_test_t                            */
     uint32_t faults;               /* NODE_FAULT_*                                */
+    bool     spec_present;         /* emits telemetry_window.v2 with "spec"       */
+    bool     spec_valid;           /* false writes null spectral fields (B5)      */
+    telemetry_spec_t spec;
     telemetry_health_t health;
 } telemetry_record_t;
 

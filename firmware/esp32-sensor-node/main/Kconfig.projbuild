@@ -110,6 +110,23 @@ menu "AlgaOps sensor node"
             range 9 12
             default 12
 
+        config ALGAOPS_SPECTRAL_ENABLE
+            bool "Compute compact FFT spectral summary per window (telemetry_window.v2)"
+            default y
+            help
+                Runs shared C11 features_spectral_summary() on complete windows
+                (skipped when samples_lost > 0) using a static 8 KiB FFT buffer.
+
+        config ALGAOPS_AXIAL_AXIS
+            int "Accelerometer axis aligned with pump shaft (0=X, 1=Y, 2=Z)"
+            range 0 2
+            default 0
+
+        config ALGAOPS_IMPELLER_BLADES
+            int "Pump impeller blade count for BPF (0 disables BPF)"
+            range 0 12
+            default 0
+
     endmenu
 
     menu "Pins"

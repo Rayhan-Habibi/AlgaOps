@@ -243,4 +243,7 @@ Buka `http://127.0.0.1:8080/` dan `http://127.0.0.1:8080/3d/`.
   - `zscore`: deviasi per-fitur terhadap baseline normal (metode utama default di `STEADY`).
   - `mahalanobis`: perbandingan multivariat (*shadow method*) untuk mendeteksi anomali gabungan.
 - **Tab `Audit` & `Export`:** Menampilkan `head_seq` dan hash **Ascon-Hash256 (NIST SP 800-232)** berantai. File `.zip` *Evidence Bundle* dari menu **Export** dapat diverifikasi secara independen sebagai bukti audit *tamper-evident*.
-- **Feedback Teknisi (Tab `Alerts & history`):** Beri label `true_alarm` / `false_alarm` / `unsure` setelah inspeksi agar modul **Calibration** dapat merekomendasikan penyesuaian ambang batas secara berbasis bukti (*advisory-only*).
+- **Feedback Teknisi (Tab `Alerts & history`):** Beri label `true_alarm` / `false_alarm` / `unsure` serta pilihan opsional **`confirmed_fault_code`** (kode gangguan fisik yang ditemukan saat inspeksi) agar modul **Calibration** dapat merekomendasikan penyesuaian ambang batas secara berbasis bukti (*advisory-only*).
+- **Fault-Signature Inspection Hypotheses (v2.1.0, `[spectral]` & `[fault]` di `policy.default.toml`):**
+  - Saat `CHECK_EQUIPMENT` terjadi pada data **terpercaya (`is_trusted = true`)** di mode **`STEADY`**, engine C11 mengeluarkan hingga 3 hipotesis inspeksi terurut (`UNBALANCE`, `MISALIGNMENT`, `LOOSENESS`, `CAVITATION_AIRLOCK`, `IMPELLER_BPF`, `ELECTRICAL_2LF`, `HYDRAULIC_OVERLOAD`, `COOLING_THERMAL`, `BEARING_SUSPECT`).
+  - Sesuaikan `[spectral] axial_axis` (`0=X`, `1=Y`, `2=Z`) dengan sumbu ADXL345 yang sejajar poros pompa, dan `[spectral] impeller_blades` dengan jumlah sudu impeller (atau `0` jika tidak diketahui). Lihat detail lengkap di [`docs/fault-signatures-guide.md`](../fault-signatures-guide.md).

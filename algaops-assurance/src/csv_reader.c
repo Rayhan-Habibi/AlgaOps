@@ -31,14 +31,21 @@
 /* Column ids for named parsing. */
 enum {
     C_TS = 0, C_SEQ, C_VIB, C_TEMP, C_BOOT, C_RECV, C_TSTART, C_WMS, C_SEXP, C_SVAL,
-    C_RX, C_RY, C_RZ, C_PX, C_PY, C_PZ, C_CUR, C_SELF, C_SYNC, C_FAULTS, C_COUNT
+    C_RX, C_RY, C_RZ, C_PX, C_PY, C_PZ, C_CUR, C_SELF, C_SYNC, C_FAULTS,
+    C_SF1, C_SA1X, C_SA1Y, C_SA1Z, C_SA2X, C_SA2Y, C_SA2Z, C_SA3, C_SHARM, C_SSUB,
+    C_S2LF, C_SBPF, C_SHF, C_SNS, C_SKURT, C_SCREST, C_SFLAGS,
+    C_COUNT
 };
 
 static const char *COLUMN_NAMES[C_COUNT] = {
     "timestamp_ms", "sequence_id", "vibration_rms_g", "temperature_c", "boot_id",
     "received_ms", "t_start_ms", "window_ms", "samples_expected", "samples_valid",
     "vib_rms_x_g", "vib_rms_y_g", "vib_rms_z_g", "vib_p2p_x_g", "vib_p2p_y_g",
-    "vib_p2p_z_g", "current_a", "self_test", "time_synced", "node_fault_flags"
+    "vib_p2p_z_g", "current_a", "self_test", "time_synced", "node_fault_flags",
+    "spec_f1_hz", "spec_a1x_x", "spec_a1x_y", "spec_a1x_z", "spec_a2x_x", "spec_a2x_y",
+    "spec_a2x_z", "spec_a3x_g", "spec_aharm_g", "spec_asub_g", "spec_a2lf_g",
+    "spec_abpf_g", "spec_hf_g", "spec_nonsync_ratio", "spec_kurtosis", "spec_crest",
+    "spec_flags"
 };
 
 /* =========================================================================
@@ -367,6 +374,28 @@ static AlgaopsStatus parse_named(CsvReader *reader, char *line, AlgaWindow *w)
     if (PRESENT(C_FAULTS)) {
         if (!parse_u32(cell[C_FAULTS], &w->node_fault_flags)) PARSE_ERR("invalid node_fault_flags");
         w->presence |= ALGA_HAS_NODE_FAULTS;
+    }
+    if (PRESENT(C_SF1) || PRESENT(C_SHF) || PRESENT(C_SFLAGS)) {
+        w->spec.f1_hz  = (double)NAN;
+        w->spec.abpf_g = (double)NAN;
+        if (PRESENT(C_SF1)    && !parse_double(cell[C_SF1],    &w->spec.f1_hz))         PARSE_ERR("invalid spec_f1_hz");
+        if (PRESENT(C_SA1X)   && !parse_double(cell[C_SA1X],   &w->spec.a1x_g[0]))      PARSE_ERR("invalid spec_a1x_x");
+        if (PRESENT(C_SA1Y)   && !parse_double(cell[C_SA1Y],   &w->spec.a1x_g[1]))      PARSE_ERR("invalid spec_a1x_y");
+        if (PRESENT(C_SA1Z)   && !parse_double(cell[C_SA1Z],   &w->spec.a1x_g[2]))      PARSE_ERR("invalid spec_a1x_z");
+        if (PRESENT(C_SA2X)   && !parse_double(cell[C_SA2X],   &w->spec.a2x_g[0]))      PARSE_ERR("invalid spec_a2x_x");
+        if (PRESENT(C_SA2Y)   && !parse_double(cell[C_SA2Y],   &w->spec.a2x_g[1]))      PARSE_ERR("invalid spec_a2x_y");
+        if (PRESENT(C_SA2Z)   && !parse_double(cell[C_SA2Z],   &w->spec.a2x_g[2]))      PARSE_ERR("invalid spec_a2x_z");
+        if (PRESENT(C_SA3)    && !parse_double(cell[C_SA3],    &w->spec.a3x_g))         PARSE_ERR("invalid spec_a3x_g");
+        if (PRESENT(C_SHARM)  && !parse_double(cell[C_SHARM],  &w->spec.aharm_g))       PARSE_ERR("invalid spec_aharm_g");
+        if (PRESENT(C_SSUB)   && !parse_double(cell[C_SSUB],   &w->spec.asub_g))        PARSE_ERR("invalid spec_asub_g");
+        if (PRESENT(C_S2LF)   && !parse_double(cell[C_S2LF],   &w->spec.a2lf_g))        PARSE_ERR("invalid spec_a2lf_g");
+        if (PRESENT(C_SBPF)   && !parse_double(cell[C_SBPF],   &w->spec.abpf_g))        PARSE_ERR("invalid spec_abpf_g");
+        if (PRESENT(C_SHF)    && !parse_double(cell[C_SHF],    &w->spec.hf_g))          PARSE_ERR("invalid spec_hf_g");
+        if (PRESENT(C_SNS)    && !parse_double(cell[C_SNS],    &w->spec.nonsync_ratio)) PARSE_ERR("invalid spec_nonsync_ratio");
+        if (PRESENT(C_SKURT)  && !parse_double(cell[C_SKURT],  &w->spec.kurtosis))      PARSE_ERR("invalid spec_kurtosis");
+        if (PRESENT(C_SCREST) && !parse_double(cell[C_SCREST], &w->spec.crest))         PARSE_ERR("invalid spec_crest");
+        if (PRESENT(C_SFLAGS) && !parse_u32(cell[C_SFLAGS],    &w->spec.flags))         PARSE_ERR("invalid spec_flags");
+        w->presence |= ALGA_HAS_SPECTRAL;
     }
 #undef PRESENT
     return ALGAOPS_OK;

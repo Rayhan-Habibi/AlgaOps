@@ -29,11 +29,13 @@
 #include "cross_sensor.h"
 #include "baseline.h"
 #include "health_methods.h"
+#include "features.h"
+#include "fault_signature.h"
 
 #include <stddef.h>
 
 /** ABI version of the structs below (bump on any layout change). */
-#define ALGAOPS_ABI_VERSION 2u
+#define ALGAOPS_ABI_VERSION 3u
 
 typedef struct {
     TrustGuardConfig    trust;
@@ -45,6 +47,8 @@ typedef struct {
     uint32_t min_baseline_samples;
     uint32_t alert_confirm_windows;
     uint32_t alert_clear_windows;
+    AlgaSpectralConfig  spectral;
+    FaultConfig         fault;
 } AlgaEngineConfig;
 
 /* Decision kinds */
@@ -85,6 +89,9 @@ typedef struct {
     double   completeness;         /**< recent stream completeness, -1 if n/a  */
     char     explanation[ALGAOPS_EXPLANATION_LEN]; /**< TrustGuard reasons    */
     char     reason[ALGAOPS_EXPLANATION_LEN];      /**< decision reason       */
+    int32_t  n_hypotheses;
+    int32_t  hyp_status;                           /**< ALGA_HYP_*            */
+    AlgaFaultHypothesis hyp[ALGA_MAX_HYPOTHESES];
 } AlgaDecision;
 
 typedef struct {
@@ -94,14 +101,17 @@ typedef struct {
     uint32_t size_config;
     uint32_t size_baseline;
     uint32_t size_method_result;
+    uint32_t size_spec_baseline;
     uint32_t off_window_temperature;
     uint32_t off_window_band;
+    uint32_t off_window_spec;
     uint32_t off_decision_outcome;
     uint32_t off_decision_methods;
     uint32_t off_decision_alert_event;
     uint32_t off_decision_completeness;
     uint32_t off_decision_explanation;
     uint32_t off_decision_reason;
+    uint32_t off_decision_hyp;
     uint32_t off_baseline_cov;
 } AlgaAbiInfo;
 
@@ -157,6 +167,12 @@ ALGAOPS_API AlgaopsStatus algaops_engine_set_baseline(AlgaEngine *engine,
 ALGAOPS_API AlgaopsStatus algaops_engine_clear_baseline(AlgaEngine *engine, int mode);
 ALGAOPS_API AlgaopsStatus algaops_engine_get_baseline(const AlgaEngine *engine, int mode,
                                                       AlgaBaseline *out);
+
+ALGAOPS_API AlgaopsStatus algaops_engine_set_spec_baseline(AlgaEngine *engine,
+                                                           const AlgaSpecBaseline *baseline);
+ALGAOPS_API AlgaopsStatus algaops_engine_clear_spec_baseline(AlgaEngine *engine);
+ALGAOPS_API AlgaopsStatus algaops_engine_get_spec_baseline(const AlgaEngine *engine,
+                                                           AlgaSpecBaseline *out);
 
 /* ---- decisions ----------------------------------------------------------- */
 ALGAOPS_API AlgaopsStatus algaops_engine_process(AlgaEngine *engine,

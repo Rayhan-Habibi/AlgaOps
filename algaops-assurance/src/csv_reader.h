@@ -33,10 +33,10 @@
 #include <stdio.h>
 
 /** Maximum supported CSV line length in bytes (including newline). */
-#define CSV_MAX_LINE_LEN 1024
+#define CSV_MAX_LINE_LEN 2048
 
 /** Maximum number of columns tracked. */
-#define CSV_MAX_COLUMNS 32
+#define CSV_MAX_COLUMNS 48
 
 /**
  * @brief Opaque CSV reader context.

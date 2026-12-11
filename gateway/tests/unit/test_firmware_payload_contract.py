@@ -37,16 +37,18 @@ def validator(name):
 
 def test_samples_were_written(samples):
     assert set(samples) == {"telemetry_full.json", "telemetry_all_faults.json",
-                            "telemetry_nulls_unsynced.json", "status_online.json",
-                            "status_lwt.json"}
+                            "telemetry_nulls_unsynced.json", "telemetry_v2_spectral.json",
+                            "status_online.json", "status_lwt.json"}
 
 
 def test_telemetry_matches_the_schema_and_the_gateway_parser(samples):
-    v = validator("telemetry_window.v1.schema.json")
+    v1 = validator("telemetry_window.v1.schema.json")
+    v2 = validator("telemetry_window.v2.schema.json")
     for name, raw in samples.items():
         if not name.startswith("telemetry"):
             continue
         doc = json.loads(raw)
+        v = v2 if doc.get("schema") == "algaops.telemetry_window.v2" else v1
         errors = [e.message for e in v.iter_errors(doc)]
         assert not errors, (name, errors)
         w = parse_telemetry(raw, 1793000061000, NODE)       # raises on any contract breach
@@ -72,6 +74,12 @@ def test_parsed_values_keep_their_meaning(samples):
     assert math.isnan(nulls.vib_rms_g) and math.isnan(nulls.temp_c)
     assert nulls.current_present and math.isnan(nulls.current_a)
     assert nulls.time_synced is False and nulls.t_end_ms == 61280
+
+    v2s_doc = json.loads(samples["telemetry_v2_spectral.json"])
+    assert v2s_doc["schema"] == "algaops.telemetry_window.v2"
+    v2s = parse_telemetry(samples["telemetry_v2_spectral.json"], 1793000061000, NODE)
+    assert v2s.spec is not None and math.isclose(v2s.spec["f1_hz"], 48.3, abs_tol=1e-3)
+    assert v2s.spec["flags"] & 1  # SPEC_F1_VALID
 
 
 def test_status_messages_match_the_schema_and_parser(samples):

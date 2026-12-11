@@ -1,0 +1,11 @@
+schema: algaops.scenario.v1
+name: equipment_cavitation
+description: |
+  Trusted STEADY telemetry with synthetic pump cavitation / air-lock (broadband non-synchronous HF,
+  elevated kurtosis/crest, and motor current drop). Expected: CHECK_EQUIPMENT with CAVITATION_AIRLOCK top-1.
+seed: 2104
+spectral: true
+baseline: baseline_spectral_modes
+duration_windows: 180
+equipment_faults:
+  - {type: cavitation, start: 80, end: 180, vib_factor: 2.4, current_factor: 0.70, ramp_windows: 12}

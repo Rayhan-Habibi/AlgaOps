@@ -324,6 +324,46 @@ AlgaopsStatus trustguard_validate_window(TrustGuardState  *state,
             if (!isfinite(w->band_rms_g[i])) non_finite = true;
         }
     }
+    if (has & ALGA_HAS_SPECTRAL) {
+        const AlgaSpectral *sp = &w->spec;
+        /* Always-present spectral fields must be finite and in physical domain. */
+        if (!isfinite(sp->hf_g) || sp->hf_g < 0.0 ||
+            !isfinite(sp->a2lf_g) || sp->a2lf_g < 0.0 ||
+            !isfinite(sp->nonsync_ratio) || sp->nonsync_ratio < 0.0 || sp->nonsync_ratio > 1.0 ||
+            !isfinite(sp->kurtosis) || sp->kurtosis < 0.0 ||
+            !isfinite(sp->crest) || sp->crest < 0.0) {
+            non_finite = true;
+        }
+        if (sp->flags & ALGA_SPEC_F1_VALID) {
+            if (!isfinite(sp->f1_hz) || !(sp->f1_hz > 0.0) ||
+                !isfinite(sp->a3x_g) || sp->a3x_g < 0.0 ||
+                !isfinite(sp->aharm_g) || sp->aharm_g < 0.0 ||
+                !isfinite(sp->asub_g) || sp->asub_g < 0.0) {
+                non_finite = true;
+            }
+            for (int i = 0; i < 3; i++) {
+                if (!isfinite(sp->a1x_g[i]) || sp->a1x_g[i] < 0.0 ||
+                    !isfinite(sp->a2x_g[i]) || sp->a2x_g[i] < 0.0) {
+                    non_finite = true;
+                }
+            }
+        } else {
+            /* When 1x peak is unavailable (low SNR), NAN is legal; +/-Inf or negative is not. */
+            if (isinf(sp->f1_hz) || (isfinite(sp->f1_hz) && sp->f1_hz < 0.0)) non_finite = true;
+            if (isinf(sp->a3x_g) || (isfinite(sp->a3x_g) && sp->a3x_g < 0.0)) non_finite = true;
+            if (isinf(sp->aharm_g) || (isfinite(sp->aharm_g) && sp->aharm_g < 0.0)) non_finite = true;
+            if (isinf(sp->asub_g) || (isfinite(sp->asub_g) && sp->asub_g < 0.0)) non_finite = true;
+            for (int i = 0; i < 3; i++) {
+                if (isinf(sp->a1x_g[i]) || (isfinite(sp->a1x_g[i]) && sp->a1x_g[i] < 0.0)) non_finite = true;
+                if (isinf(sp->a2x_g[i]) || (isfinite(sp->a2x_g[i]) && sp->a2x_g[i] < 0.0)) non_finite = true;
+            }
+        }
+        if (sp->flags & ALGA_SPEC_BPF_VALID) {
+            if (!isfinite(sp->abpf_g) || sp->abpf_g < 0.0) non_finite = true;
+        } else {
+            if (isinf(sp->abpf_g) || (isfinite(sp->abpf_g) && sp->abpf_g < 0.0)) non_finite = true;
+        }
+    }
     if (non_finite) {
         trustguard_add_flag(result, INTEGRITY_NON_FINITE,
                             "non-finite numeric value detected");

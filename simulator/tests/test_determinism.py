@@ -18,7 +18,7 @@ def test_stream_is_deterministic(name):
     assert [(e.t_ms, e.topic, e.payload) for e in a] == [(e.t_ms, e.topic, e.payload) for e in b]
 
 
-@pytest.mark.parametrize("name", [n for n in NAMES if n != "baseline_modes"])
+@pytest.mark.parametrize("name", [n for n in NAMES if n not in ("baseline_modes", "baseline_spectral_modes")])
 def test_committed_fixture_matches_generator(name):
     sc = load_scenario(name)
     events, _ = generate_stream(sc)

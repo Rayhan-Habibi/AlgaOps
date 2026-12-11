@@ -15,7 +15,12 @@ DEFAULT_START_MS = 1767225600000  # 2026-01-01T00:00:00Z — fixed for reproduci
 SENSOR_FAULTS = {"stuck_vibration", "stuck_temperature", "out_of_range", "non_finite",
                  "self_test_failure", "node_fault", "sensor_disagreement", "clock_unsynced",
                  "incomplete_window", "temp_spike", "inconsistent"}
-EQUIPMENT_FAULTS = {"vibration_increase", "thermal_rise", "current_increase"}
+EQUIPMENT_FAULTS = {
+    "vibration_increase", "thermal_rise", "current_increase",
+    "unbalance", "misalignment", "looseness", "cavitation",
+    "impeller_bpf", "electrical_2lf", "hydraulic_overload",
+    "cooling_thermal", "bearing_suspect",
+}
 NETWORK_FAULTS = {"drop", "duplicate_exact", "duplicate_conflict", "reorder", "bad_timestamp",
                   "future_timestamp", "delay", "disconnect", "malformed", "reboot", "silence"}
 
@@ -47,6 +52,9 @@ class AssetModel:
     axis_weights: tuple[float, float, float] = (0.55, 0.45, 0.70)
     crest_min: float = 4.5
     crest_max: float = 6.0
+    nominal_rpm: float = 2900.0
+    impeller_blades: int = 6
+    axial_axis: int = 0
 
 
 @dataclass
@@ -74,6 +82,7 @@ class Scenario:
     sample_rate_hz: float = 800.0
     duration_windows: int = 200
     current_sensor: bool = True
+    spectral: bool = False
     asset: AssetModel = field(default_factory=AssetModel)
     schedule: list[tuple[int, bool]] = field(default_factory=lambda: [(0, True)])
     baseline: str | None = "baseline_modes"
@@ -139,6 +148,7 @@ def from_dict(doc: dict[str, Any], source: str | None = None) -> Scenario:
         sample_rate_hz=float(doc.get("sample_rate_hz", 800.0)),
         duration_windows=int(doc.get("duration_windows", 200)),
         current_sensor=bool(doc.get("current_sensor", True)),
+        spectral=bool(doc.get("spectral", False)),
         asset=AssetModel(**asset_over), schedule=sorted(sched),
         baseline=doc.get("baseline", "baseline_modes"),
         sensor_faults=[_fault(f, SENSOR_FAULTS, "sensor_faults") for f in

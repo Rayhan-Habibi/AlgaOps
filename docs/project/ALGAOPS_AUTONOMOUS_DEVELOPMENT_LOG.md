@@ -183,6 +183,23 @@ Before making any modification, cryptographic SHA-256 hashes of all frozen refer
 
 ## Remaining Limitations & Next Recommended Opportunities
 
-1. **Physical Hardware & ARM64 Runtime Unverified (`E4 = E5 = E6 = 0%`):** All new analytics, query indexes, spectral calibration tools, and self-health checks are verified on Windows host (`E1`–`E3`) and remain at **TKT 2**. Physical Raspberry Pi 4 latency/storage durability and physical ESP32 sensor signals await Stage 4B authorization.
-2. **Next Autonomous Software Opportunity (`AUTO-006`):** Build a multi-day retention & WAL checkpoint stress benchmark (`tools/benchmark_edge_storage.py`) to characterize 7-day archive-and-prune latency prior to Raspberry Pi 4 deployment.
-3. **PO Decision Opportunity (`DEC-003` & `DEC-010`):** Review `PO-PROP-01` (Mahalanobis primary STEADY method) and `PO-PROP-02` (ESP32 `band_rms_g` emission using bands calibrated via `tools/analyze_waveform_fft.py`) in `ALGAOPS_AUTONOMOUS_ROADMAP.md`.
+1. **Physical Hardware & ARM64 Runtime Unverified (`E4 = E5 = E6 = 0%`):** All new analytics, query indexes, spectral calibration tools, fault-signature diagnostics, and self-health checks are verified on Windows host (`E1`–`E3`) and remain at **TKT 2**. Physical Raspberry Pi 4/5 latency/storage durability and physical ESP32 sensor signals await Stage 4B authorization.
+2. **ESP32 Firmware Binary Rebuild (`v2.1.0`):** Firmware sources (`sample_window.c`, `telemetry_payload.c`, `node_app.c`, `Kconfig.projbuild`) are host-verified (`7/7` CTest, `-DNODE_HOST_WERROR=ON`, SRAM delta `+25.4 KiB` static buffer/stack safe), while `firmware/esp32-sensor-node/build/algaops_sensor_node.bin` remains at `v2.0.0` until rebuilt on a machine with ESP-IDF v5.4.
+3. **800 Hz Bearing Envelope Cap (`PROP-009`):** `BEARING_SUSPECT` confidence is strictly capped at `<= 0.50` because 800 Hz ADXL345 sampling (400 Hz Nyquist) cannot perform 2–20 kHz bearing envelope demodulation.
+
+---
+
+## Wave 3 — Fault-Signature Diagnostics (`v2.1.0` / ABI v3, PO Gates G1–G4 Approved)
+
+Implemented end-to-end physics-based fault-signature inspection hypotheses (9 deterministic C11 rules) across C11 Core, ESP32 Firmware (host-tested), Schemas/Policy, Gateway (migration `0004_fault_hypotheses.sql`, `/api/fault-summary`, `confirmed_fault_code`), Simulator (+10 spectral fault scenarios & fixtures), Offline Waveform Replay (`tools/replay_vibration_dataset.py`, `tools/synth_waveform.py`), Dashboard UI (`fault_hypotheses_card.ts`), 3D Viewer live component highlighting, and documentation (`docs/fault-signatures-guide.md`).
+
+| Verification Suite | Executed Command | Result | Evidence Tier |
+|:---|:---|:---:|:---:|
+| **C11 Assurance Core (v2.1.0 / ABI v3)** | `ctest --test-dir algaops-assurance/build --output-on-failure` | **17 / 17 PASS (100%)** (`-DALGAOPS_WERROR=ON`) | `E2` |
+| **Linux Cross-Compiled ELF64 `.so` (ARM64 + x86_64)** | `zcc.cmd` + `tools/verify_arm64_abi.py` | **54 / 54 ABI v3 symbols PASS** (both archs, 0 warnings) | `E2` |
+| **ESP32 Firmware Host Suite** | `ctest --test-dir firmware/esp32-sensor-node/host_test/build` | **7 / 7 PASS (100%)** (`-DNODE_HOST_WERROR=ON`) | `E2` |
+| **Full Python Regression (Gateway, Sim, Tools, E2E)** | `.venv\Scripts\python.exe -m pytest -q` | **416 / 416 PASS (100%)** | `E2`, `E3` |
+| **29-Scenario Full Synthetic Evaluation** | `python -m algaops_gateway evaluate --full --out var/eval/full_evaluation.json` | **EDR 1.000 (32/32), Equip 17/17, FP 8h=0, Fault Top-1 92.5% (887/959), `untrusted_with_hypotheses=0`** | `E3` |
+| **ADXL345 Waveform FFT Replay Benchmark** | `python tools/replay_vibration_dataset.py --synthetic-demo` | **Top-1 96.4% (54/56), Top-3 100% (56/56), Bearing max conf `0.50`** | `E3` |
+| **Dashboard Unit Suite & Build** | `npm test -- --run && npm run build` (in `dashboard/`) | **31 / 31 PASS, Clean Vite Build (577 ms, SW `v8`)** | `E1`, `E2` |
+| **Browser Playwright E2E + 3D WebGL Viewer** | `ALGAOPS_E2E_PORT=8098 npm run e2e` (in `dashboard/`) | **21 / 21 PASS** *(1 opt-in live-bench skipped)* | `E2`, `E3` |

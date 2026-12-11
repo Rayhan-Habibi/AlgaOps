@@ -101,7 +101,7 @@ def analyze_node_pbr_assurance(
 
     rows = conn.execute(
         "SELECT w.id, w.received_ms, w.t_end_ms, w.data_source, w.vib_rms_g, w.temp_c, "
-        "w.current_a, w.record_json, d.is_trusted, d.mode "
+        "w.current_a, w.record_json, d.is_trusted, d.mode, d.decision_json "
         f"FROM windows w JOIN diagnostics d ON d.window_id = w.id "
         f"WHERE {' AND '.join(clauses)} "
         "ORDER BY w.id DESC LIMIT ?",
@@ -153,6 +153,7 @@ def analyze_node_pbr_assurance(
     steady_curs: list[float] = []
     steady_temps: list[float] = []
     steady_crests: list[float] = []
+    steady_c11_hyps: list[list[dict[str, Any]]] = []
 
     latest_trusted_mode: str | None = None
 
@@ -198,6 +199,13 @@ def analyze_node_pbr_assurance(
             t = r["temp_c"]
             if isinstance(t, (int, float)) and math.isfinite(t):
                 steady_temps.append(float(t))
+            try:
+                dec = json.loads(r["decision_json"])
+                hyps = dec.get("fault_hypotheses") or []
+                if isinstance(hyps, list):
+                    steady_c11_hyps.append(hyps)
+            except Exception:
+                pass
 
     monitored_h = total_ms / 3_600_000.0
     active_h = active_ms / 3_600_000.0
@@ -271,6 +279,7 @@ def analyze_node_pbr_assurance(
         steady_curs=steady_curs,
         steady_temps=steady_temps,
         steady_crests=steady_crests,
+        steady_c11_hyps=steady_c11_hyps,
         min_steady_windows=min_steady_windows,
         baseline=bl,
     )
@@ -294,6 +303,7 @@ def _classify_pbr_regime(
     steady_curs: list[float],
     steady_temps: list[float],
     steady_crests: list[float],
+    steady_c11_hyps: list[list[dict[str, Any]]] | None = None,
     min_steady_windows: int,
     baseline: dict[str, Any] | None,
 ) -> dict[str, Any]:
@@ -380,6 +390,39 @@ def _classify_pbr_regime(
     }
 
     conf = "high" if (steady_n >= 40 and baseline is not None) else "moderate"
+
+    # Prefer authoritative C11 fault-signature hypotheses when present in recent trusted STEADY tail
+    if steady_c11_hyps:
+        tail_hyps = steady_c11_hyps[-tail_n:]
+        code_hits: Counter[str] = Counter()
+        latest_by_code: dict[str, dict[str, Any]] = {}
+        for hlist in tail_hyps:
+            if hlist:
+                top = hlist[0]
+                code = str(top.get("code", ""))
+                if code:
+                    code_hits[code] += 1
+                    latest_by_code[code] = top
+        if code_hits:
+            dom_code, dom_n = code_hits.most_common(1)[0]
+            if dom_n >= max(2, len(tail_hyps) // 3):
+                h_ref = latest_by_code[dom_code]
+                c11_to_pbr = {
+                    "CAVITATION_AIRLOCK": "unloaded_cavitation_or_airlock_watch",
+                    "HYDRAULIC_OVERLOAD": "sparger_fouling_or_headloss_watch",
+                    "COOLING_THERMAL": "ambient_or_cooling_thermal_watch",
+                }
+                if dom_code in c11_to_pbr:
+                    return {
+                        "hypothesis": c11_to_pbr[dom_code],
+                        "confidence": conf,
+                        "source": "c11_fault_signature",
+                        "c11_top_code": dom_code,
+                        "c11_top_confidence": h_ref.get("confidence"),
+                        "latest_trusted_mode": latest_trusted_mode,
+                        "indicators": indicators,
+                        "recommended_inspection": str(h_ref.get("action") or h_ref.get("label")),
+                    }
 
     # Pattern A: Unloaded impeller / Cavitation / Air-Lock (Vib or Crest UP + Motor Current DOWN)
     if (

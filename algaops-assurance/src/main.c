@@ -247,6 +247,16 @@ static void print_record_result(const AlgaWindow *w, const AlgaDecision *d, int 
                algaops_alert_event_str(d->alert_event));
         if (d->completeness >= 0.0) printf("  Completeness: %.0f%%", d->completeness * 100.0);
         printf("\n");
+        if (d->hyp_status == ALGA_HYP_OK && d->n_hypotheses > 0) {
+            printf("  Hypotheses: ");
+            for (int i = 0; i < d->n_hypotheses; i++) {
+                printf("%s%s(%s, %.0f%%)", i ? ", " : "",
+                       algaops_fault_code_str(d->hyp[i].code),
+                       algaops_component_str(d->hyp[i].component),
+                       d->hyp[i].confidence * 100.0);
+            }
+            printf("\n");
+        }
     }
 }
 

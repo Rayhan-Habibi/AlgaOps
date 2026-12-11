@@ -18,6 +18,7 @@ class FeedbackIn(BaseModel):
     verdict: str = Field(pattern="^(true_alarm|false_alarm|unsure)$")
     note: str = Field(default="", max_length=500)
     technician: str = Field(min_length=1, max_length=64)
+    confirmed_fault_code: str | None = Field(default=None, max_length=32)
 
 
 @router.get("/alerts")
@@ -58,6 +59,9 @@ def get_alert(alert_id: int, ctx: AppContext = Depends(get_ctx)) -> dict:
 @router.post("/alerts/{alert_id}/feedback", dependencies=[Depends(require_token)])
 def post_feedback(alert_id: int, body: FeedbackIn, ctx: AppContext = Depends(get_ctx)) -> dict:
     try:
-        return ctx.pipeline.record_feedback(alert_id, body.verdict, body.note, body.technician)
+        return ctx.pipeline.record_feedback(
+            alert_id, body.verdict, body.note, body.technician,
+            confirmed_fault_code=body.confirmed_fault_code,
+        )
     except FeedbackError as exc:
         raise HTTPException(400, str(exc)) from None

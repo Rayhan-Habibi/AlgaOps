@@ -4,6 +4,43 @@ export type Outcome = "NORMAL" | "CHECK_SENSOR" | "CHECK_EQUIPMENT" | "NOT_EVALU
 export type Mode = "UNKNOWN" | "OFF" | "STARTUP" | "STEADY";
 export type DataSource = "hardware" | "simulator" | "replay" | "unknown";
 
+export interface FaultHypothesis {
+  code: string;
+  component: string;
+  confidence: number;
+  evidence: Record<string, number | null>;
+  action: string;
+}
+
+export interface FaultSummaryItem {
+  code: string;
+  label: string;
+  component: string;
+  occurrences: number;
+  top1_count: number;
+  mean_confidence: number;
+  max_confidence: number;
+  last_seen_ms: number;
+  action: string;
+}
+
+export interface FaultSummaryResponse {
+  since_ms: number;
+  node_id: string | null;
+  advisory_only: boolean;
+  disclaimer: string;
+  total_equipment_decisions: number;
+  decisions_with_hypotheses: number;
+  items: FaultSummaryItem[];
+  by_node: {
+    node_id: string;
+    decisions_with_hypotheses: number;
+    top_counts: Record<string, number>;
+    latest_ms: number;
+    latest_top: FaultHypothesis | null;
+  }[];
+}
+
 export interface MethodResult {
   status: "skipped" | "ok" | "unavailable";
   anomalous?: boolean;
@@ -44,6 +81,8 @@ export interface Decision {
   baseline_id: number | null;
   features: Record<string, number | null>;
   methods: Record<string, MethodResult>;
+  hyp_status?: "SKIPPED" | "UNAVAILABLE" | "OK";
+  fault_hypotheses?: FaultHypothesis[];
   alert: { event: string; kind: Outcome | null; prev_kind: Outcome | null; consecutive: number };
   stream: { missing_count: number; completeness: number | null };
   reason: string;

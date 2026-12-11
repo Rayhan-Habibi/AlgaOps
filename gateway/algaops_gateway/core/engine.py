@@ -21,6 +21,7 @@ from .libalgaops import (
     OUTCOMES,
     AlgaBaseline,
     AlgaDecision,
+    AlgaSpecBaseline,
     AlgaWindow,
     CoreError,
     CoreLibrary,
@@ -149,6 +150,19 @@ class NodeEngine:
     def get_baseline(self, mode: int) -> AlgaBaseline | None:
         out = AlgaBaseline()
         st = self.lib.raw.algaops_engine_get_baseline(self._h, mode, ctypes.byref(out))
+        return out if st == 0 else None
+
+    def set_spec_baseline(self, baseline: AlgaSpecBaseline) -> None:
+        st = self.lib.raw.algaops_engine_set_spec_baseline(self._h, ctypes.byref(baseline))
+        if st != 0:
+            raise CoreError("algaops_engine_set_spec_baseline", st, "spec baseline rejected")
+
+    def clear_spec_baseline(self) -> None:
+        self.lib.raw.algaops_engine_clear_spec_baseline(self._h)
+
+    def get_spec_baseline(self) -> AlgaSpecBaseline | None:
+        out = AlgaSpecBaseline()
+        st = self.lib.raw.algaops_engine_get_spec_baseline(self._h, ctypes.byref(out))
         return out if st == 0 else None
 
 

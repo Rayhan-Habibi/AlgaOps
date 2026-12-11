@@ -178,6 +178,39 @@ static void close_window(node_t *n)
         }
     }
 
+#if CONFIG_ALGAOPS_SPECTRAL_ENABLE
+    /* Static 8 KiB FFT scratch buffer (allocated once, never per window). */
+    static float s_fft_work[2 * 1024];
+    r.spec_present = true;
+    r.spec_valid = false;
+    if (n->window.samples_expected <= 1024u) {
+        AlgaSpectralConfig scfg = alga_spectral_default_config();
+        scfg.enabled = true;
+        scfg.axial_axis = CONFIG_ALGAOPS_AXIAL_AXIS;
+        scfg.impeller_blades = (uint32_t)CONFIG_ALGAOPS_IMPELLER_BLADES;
+        AlgaSpectral sp;
+        if (sample_window_spectral(&n->window, ADXL345_G_PER_LSB_FULL_RES,
+                                   (double)n->rate_hz, &scfg, s_fft_work, &sp) == ALGAOPS_OK) {
+            r.spec_valid = true;
+            r.spec.f1_hz = (float)sp.f1_hz;
+            for (int a = 0; a < 3; a++) {
+                r.spec.a1x_g[a] = (float)sp.a1x_g[a];
+                r.spec.a2x_g[a] = (float)sp.a2x_g[a];
+            }
+            r.spec.a3x_g = (float)sp.a3x_g;
+            r.spec.aharm_g = (float)sp.aharm_g;
+            r.spec.asub_g = (float)sp.asub_g;
+            r.spec.a2lf_g = (float)sp.a2lf_g;
+            r.spec.abpf_g = (float)sp.abpf_g;
+            r.spec.hf_g = (float)sp.hf_g;
+            r.spec.nonsync_ratio = (float)sp.nonsync_ratio;
+            r.spec.kurtosis = (float)sp.kurtosis;
+            r.spec.crest = (float)sp.crest;
+            r.spec.flags = sp.flags;
+        }
+    }
+#endif
+
     bool cur_errors = false;
     bool cur_clipped = false;
     if (n->current_present) {

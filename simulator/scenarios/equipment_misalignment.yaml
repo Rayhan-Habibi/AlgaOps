@@ -1,0 +1,11 @@
+schema: algaops.scenario.v1
+name: equipment_misalignment
+description: |
+  Trusted STEADY telemetry with synthetic shaft/coupling misalignment (elevated 2X/1X and axial/radial)
+  ramping from window 80. Expected: CHECK_EQUIPMENT with MISALIGNMENT top-1 hypothesis.
+seed: 2102
+spectral: true
+baseline: baseline_spectral_modes
+duration_windows: 180
+equipment_faults:
+  - {type: misalignment, start: 80, end: 180, factor: 2.4, ramp_windows: 15}

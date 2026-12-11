@@ -9,6 +9,13 @@
   "properties": {
     "verdict": {"enum": ["true_alarm", "false_alarm", "unsure"]},
     "note": {"type": "string", "maxLength": 500},
-    "technician": {"type": "string", "minLength": 1, "maxLength": 64}
+    "technician": {"type": "string", "minLength": 1, "maxLength": 64},
+    "confirmed_fault_code": {
+      "enum": [
+        "UNBALANCE", "MISALIGNMENT", "LOOSENESS", "CAVITATION_AIRLOCK",
+        "IMPELLER_BPF", "ELECTRICAL_2LF", "HYDRAULIC_OVERLOAD",
+        "COOLING_THERMAL", "BEARING_SUSPECT", "OTHER", "NONE", null
+      ]
+    }
   }
 }

@@ -1,0 +1,11 @@
+schema: algaops.scenario.v1
+name: equipment_hydraulic_overload
+description: |
+  Trusted STEADY telemetry with synthetic sparger biofouling / discharge head-loss overload
+  (current +45%, casing temperature +7 C, near-normal vibration). Expected: CHECK_EQUIPMENT with HYDRAULIC_OVERLOAD top-1.
+seed: 2107
+spectral: true
+baseline: baseline_spectral_modes
+duration_windows: 180
+equipment_faults:
+  - {type: hydraulic_overload, start: 80, end: 180, current_factor: 1.48, delta_c: 7.5, vib_factor: 1.015, ramp_windows: 12}

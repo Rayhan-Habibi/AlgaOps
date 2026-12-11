@@ -1,0 +1,11 @@
+schema: algaops.scenario.v1
+name: equipment_bearing_suspect
+description: |
+  Trusted STEADY telemetry with synthetic high-frequency impulsive energy (elevated HF, kurtosis, crest)
+  without current drop. Expected: CHECK_EQUIPMENT with BEARING_SUSPECT (confidence strictly capped <= 0.50).
+seed: 2109
+spectral: true
+baseline: baseline_spectral_modes
+duration_windows: 180
+equipment_faults:
+  - {type: bearing_suspect, start: 80, end: 180, factor: 2.3, ramp_windows: 15}
