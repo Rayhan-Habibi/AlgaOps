@@ -2,8 +2,10 @@
  * node_app.c — sampling, windowing, bounded buffering and publishing.
  *
  * Tasks (measurement on core 1, Wi-Fi / MQTT on core 0):
- *   accel   prio 10, core 1  drains the ADXL345 FIFO every 10 ms and closes a
- *                            window every samples_expected samples
+ *   accel   prio 10, core 1  drains the ADXL345 FIFO every 10 ms and swaps
+ *                            completed 1024-sample buffers in < 10 us
+ *   fft     prio 7,  core 1  computes time-domain + 1024-pt FFT features on the
+ *                            completed buffer while accel keeps draining FIFO
  *   temp    prio 6,  core 1  one DS18B20 conversion per second
  *   ct      prio 9,  core 1  optional CT sampling (current_sensor.c)
  *   publish prio 4,  core 0  publishes buffered windows with QoS 1 and removes
@@ -64,7 +66,11 @@ typedef struct {
     ds18b20_handle_t   temp;
     bool               current_present;
     sequence_counter_t seq;
-    sample_window_t    window;        /* accel task only */
+    sample_window_t    window;        /* accel task active capture buffer */
+    sample_window_t    proc_window;   /* fft task double-buffer */
+    telemetry_record_t proc_rec;      /* metadata captured at window boundary */
+    SemaphoreHandle_t  proc_ready;    /* signals fft_task */
+    bool               proc_busy;     /* guarded by s_lock */
     ring_buffer_t      buffer;        /* guarded by buffer_lock */
     SemaphoreHandle_t  buffer_lock;
     /* guarded by s_lock: written by the accel and temp tasks */
@@ -155,6 +161,61 @@ static void init_sensors(node_t *n)
 
 /* ---- windows ---------------------------------------------------------------- */
 
+static void compute_and_enqueue(node_t *n, const sample_window_t *w, telemetry_record_t *r)
+{
+    VibFeatures vf;
+    if (w->samples_valid >= 2 &&
+        sample_window_features(w, ADXL345_G_PER_LSB_FULL_RES, &vf) == ALGAOPS_OK) {
+        r->vib_valid = true;
+        r->vib_rms_g = (float)vf.rms_mag_g;
+        for (int a = 0; a < 3; a++) {
+            r->vib_rms_axis_g[a] = (float)vf.rms_g[a];
+            r->vib_p2p_g[a] = (float)vf.p2p_g[a];
+        }
+    }
+
+#if CONFIG_ALGAOPS_SPECTRAL_ENABLE
+    /* Static 8 KiB FFT scratch buffer (allocated once, never per window). */
+    static float s_fft_work[2 * 1024];
+    r->spec_present = false;
+    r->spec_valid = false;
+    if (w->samples_expected <= 1024u) {
+        AlgaSpectralConfig scfg = alga_spectral_default_config();
+        scfg.enabled = true;
+        scfg.axial_axis = CONFIG_ALGAOPS_AXIAL_AXIS;
+        scfg.impeller_blades = (uint32_t)CONFIG_ALGAOPS_IMPELLER_BLADES;
+        AlgaSpectral sp;
+        if (sample_window_spectral(w, ADXL345_G_PER_LSB_FULL_RES,
+                                   (double)n->rate_hz, &scfg, s_fft_work, &sp) == ALGAOPS_OK) {
+            r->spec_present = true;
+            r->spec_valid = true;
+            r->spec.f1_hz = (float)sp.f1_hz;
+            for (int a = 0; a < 3; a++) {
+                r->spec.a1x_g[a] = (float)sp.a1x_g[a];
+                r->spec.a2x_g[a] = (float)sp.a2x_g[a];
+            }
+            r->spec.a3x_g = (float)sp.a3x_g;
+            r->spec.aharm_g = (float)sp.aharm_g;
+            r->spec.asub_g = (float)sp.asub_g;
+            r->spec.a2lf_g = (float)sp.a2lf_g;
+            r->spec.abpf_g = (float)sp.abpf_g;
+            r->spec.hf_g = (float)sp.hf_g;
+            r->spec.nonsync_ratio = (float)sp.nonsync_ratio;
+            r->spec.kurtosis = (float)sp.kurtosis;
+            r->spec.crest = (float)sp.crest;
+            r->spec.flags = sp.flags;
+        }
+    }
+#endif
+
+    xSemaphoreTake(n->buffer_lock, portMAX_DELAY);
+    r->health.queue_depth = ring_buffer_count(&n->buffer);
+    r->health.dropped_windows = n->buffer.dropped;
+    bool kept = ring_buffer_push(&n->buffer, r);
+    xSemaphoreGive(n->buffer_lock);
+    if (!kept) ESP_LOGW(TAG, "buffer full: oldest window dropped (gateway reports the gap)");
+}
+
 static void close_window(node_t *n)
 {
     telemetry_record_t r;
@@ -166,50 +227,6 @@ static void close_window(node_t *n)
     r.sample_rate_hz = (float)n->rate_hz;
     r.samples_expected = n->window.samples_expected;
     r.samples_valid = n->window.samples_valid;
-
-    VibFeatures vf;
-    if (n->window.samples_valid >= 2 &&
-        sample_window_features(&n->window, ADXL345_G_PER_LSB_FULL_RES, &vf) == ALGAOPS_OK) {
-        r.vib_valid = true;
-        r.vib_rms_g = (float)vf.rms_mag_g;
-        for (int a = 0; a < 3; a++) {
-            r.vib_rms_axis_g[a] = (float)vf.rms_g[a];
-            r.vib_p2p_g[a] = (float)vf.p2p_g[a];
-        }
-    }
-
-#if CONFIG_ALGAOPS_SPECTRAL_ENABLE
-    /* Static 8 KiB FFT scratch buffer (allocated once, never per window). */
-    static float s_fft_work[2 * 1024];
-    r.spec_present = true;
-    r.spec_valid = false;
-    if (n->window.samples_expected <= 1024u) {
-        AlgaSpectralConfig scfg = alga_spectral_default_config();
-        scfg.enabled = true;
-        scfg.axial_axis = CONFIG_ALGAOPS_AXIAL_AXIS;
-        scfg.impeller_blades = (uint32_t)CONFIG_ALGAOPS_IMPELLER_BLADES;
-        AlgaSpectral sp;
-        if (sample_window_spectral(&n->window, ADXL345_G_PER_LSB_FULL_RES,
-                                   (double)n->rate_hz, &scfg, s_fft_work, &sp) == ALGAOPS_OK) {
-            r.spec_valid = true;
-            r.spec.f1_hz = (float)sp.f1_hz;
-            for (int a = 0; a < 3; a++) {
-                r.spec.a1x_g[a] = (float)sp.a1x_g[a];
-                r.spec.a2x_g[a] = (float)sp.a2x_g[a];
-            }
-            r.spec.a3x_g = (float)sp.a3x_g;
-            r.spec.aharm_g = (float)sp.aharm_g;
-            r.spec.asub_g = (float)sp.asub_g;
-            r.spec.a2lf_g = (float)sp.a2lf_g;
-            r.spec.abpf_g = (float)sp.abpf_g;
-            r.spec.hf_g = (float)sp.hf_g;
-            r.spec.nonsync_ratio = (float)sp.nonsync_ratio;
-            r.spec.kurtosis = (float)sp.kurtosis;
-            r.spec.crest = (float)sp.crest;
-            r.spec.flags = sp.flags;
-        }
-    }
-#endif
 
     bool cur_errors = false;
     bool cur_clipped = false;
@@ -231,6 +248,7 @@ static void close_window(node_t *n)
     r.health.uptime_s = (uint32_t)(r.t_end_mono_us / 1000000LL);
     r.health.reconnects = wifi_link_reconnects() + mqtt_link_disconnects();
 
+    bool handoff = false;
     taskENTER_CRITICAL(&s_lock);
     if (cur_errors) sensor_health_current_adc_error(&n->health);
     if (cur_clipped) sensor_health_current_clipped(&n->health);
@@ -244,15 +262,36 @@ static void close_window(node_t *n)
     r.health.i2c_errors = n->health.i2c_errors;
     r.health.ow_crc_errors = n->health.ow_crc_errors;
     r.health.fifo_overruns = n->health.fifo_overruns;
+    if (!n->proc_busy) {
+        n->proc_busy = true;
+        handoff = true;
+    }
     taskEXIT_CRITICAL(&s_lock);
 
-    xSemaphoreTake(n->buffer_lock, portMAX_DELAY);
-    r.health.queue_depth = ring_buffer_count(&n->buffer);
-    r.health.dropped_windows = n->buffer.dropped;
-    bool kept = ring_buffer_push(&n->buffer, &r);
-    xSemaphoreGive(n->buffer_lock);
-    if (!kept) ESP_LOGW(TAG, "buffer full: oldest window dropped (gateway reports the gap)");
-    sample_window_reset(&n->window);
+    if (handoff) {
+        sample_window_t tmp = n->window;
+        n->window = n->proc_window;
+        n->proc_window = tmp;
+        n->proc_rec = r;
+        sample_window_reset(&n->window);
+        xSemaphoreGive(n->proc_ready);
+    } else {
+        compute_and_enqueue(n, &n->window, &r);
+        sample_window_reset(&n->window);
+    }
+}
+
+static void fft_task(void *arg)
+{
+    node_t *n = arg;
+    for (;;) {
+        if (xSemaphoreTake(n->proc_ready, portMAX_DELAY) == pdTRUE) {
+            compute_and_enqueue(n, &n->proc_window, &n->proc_rec);
+            taskENTER_CRITICAL(&s_lock);
+            n->proc_busy = false;
+            taskEXIT_CRITICAL(&s_lock);
+        }
+    }
 }
 
 static void accel_task(void *arg)
@@ -459,10 +498,15 @@ void node_app_start(void)
     sequence_counter_init(&n->seq);
 
     uint32_t samples = n->rate_hz * n->window_ms / 1000u;
-    int16_t *xyz = malloc((size_t)samples * 3u * sizeof(int16_t));
+    int16_t *xyz_a = malloc((size_t)samples * 3u * sizeof(int16_t));
+    int16_t *xyz_b = malloc((size_t)samples * 3u * sizeof(int16_t));
     void *records = malloc((size_t)CONFIG_ALGAOPS_BUFFER_WINDOWS * sizeof(telemetry_record_t));
     n->buffer_lock = xSemaphoreCreateMutex();
-    if (!xyz || !records || !n->buffer_lock || !sample_window_init(&n->window, xyz, samples) ||
+    n->proc_ready = xSemaphoreCreateBinary();
+    n->proc_busy = false;
+    if (!xyz_a || !xyz_b || !records || !n->buffer_lock || !n->proc_ready ||
+        !sample_window_init(&n->window, xyz_a, samples) ||
+        !sample_window_init(&n->proc_window, xyz_b, samples) ||
         !ring_buffer_init(&n->buffer, records, sizeof(telemetry_record_t),
                           CONFIG_ALGAOPS_BUFFER_WINDOWS)) {
         ESP_LOGE(TAG, "cannot allocate %lu samples x %d windows: check the configuration",
@@ -503,6 +547,7 @@ void node_app_start(void)
 
     ESP_LOGI(TAG, "node %s, fw %s, %lu Hz x %lu ms = %lu samples per window", n->node_id, n->fw,
              (unsigned long)n->rate_hz, (unsigned long)n->window_ms, (unsigned long)samples);
+    xTaskCreatePinnedToCore(fft_task, "fft", 6144, n, 7, NULL, 1);
     xTaskCreatePinnedToCore(accel_task, "accel", 6144, n, 10, NULL, 1);
     xTaskCreatePinnedToCore(temp_task, "temp", 3072, n, 6, NULL, 1);
     xTaskCreatePinnedToCore(publish_task, "publish", 6144, n, 4, NULL, 0);

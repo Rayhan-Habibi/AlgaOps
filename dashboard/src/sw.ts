@@ -2,7 +2,7 @@
 // internet (the gateway itself is local).  API responses are never cached:
 // a technician must never see stale diagnostics presented as current.
 
-const CACHE = "algaops-shell-v8";
+const CACHE = "algaops-shell-v9";
 const SHELL = ["/", "/index.html", "/icon.svg", "/manifest.webmanifest"];
 
 interface ExtendableEvt extends Event { waitUntil(p: Promise<unknown>): void }

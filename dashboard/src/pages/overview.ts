@@ -1,7 +1,8 @@
 // Overview: compact Trust-Gated pipeline, system summary strip, shared-cause
-// fleet banner (when all nodes share a fault), node cards, open alerts, live log.
+// fleet banner (when all nodes share a fault), node cards with latched equipment
+// fault diagnosis & persistent details toggle, open alerts, live log.
 
-import type { Alert, NodeSummary } from "../api/types";
+import type { Alert, Decision, NodeSummary } from "../api/types";
 import { api } from "../api/client";
 import { store } from "../state/store";
 import { statusCard } from "../components/status_card";
@@ -11,6 +12,17 @@ import { tablerIcon } from "../components/icon";
 import { OUTCOME_LABEL, outcomeClass, shortHash } from "../util/format";
 import { fmtAgo, fmtDuration } from "../util/time";
 import { h, replaceChildren, stateBox } from "../util/dom";
+
+const LATCH_WINDOW_MS = 15 * 60_000; // keep recent equipment fault visible for 15 min unless cleared
+
+interface DiagListRow {
+  id: number;
+  node_id: string;
+  outcome: string;
+  trusted: boolean;
+  seq: number;
+  decided_ms: number;
+}
 
 function sharedCauseBanner(nodes: NodeSummary[]): HTMLElement | null {
   if (nodes.length < 2) return null;
@@ -45,6 +57,11 @@ export function mountOverview(root: HTMLElement): () => void {
   const alerts = h("section", { class: "card" });
   const log = h("section", { class: "card" });
 
+  const latchedEquipByNode = new Map<string, Decision>();
+  const dismissedSeqByNode = new Map<string, number>();
+  const openDetailsByNode = new Set<string>();
+  const hydratedNodes = new Set<string>();
+
   root.append(
     h("div", { class: "page-head" },
       h("span", { class: "page-idx" }, "01"),
@@ -58,6 +75,34 @@ export function mountOverview(root: HTMLElement): () => void {
 
   let alertsData: Alert[] | null = null;
   let alertsErr: string | null = null;
+
+  const hydrateRecentEquipmentFault = async (nodeId: string) => {
+    if (hydratedNodes.has(nodeId)) return;
+    hydratedNodes.add(nodeId);
+    try {
+      const list = await api.get<{ items: DiagListRow[] }>("/api/diagnostics", {
+        node_id: nodeId,
+        outcome: "CHECK_EQUIPMENT",
+        limit: 8,
+      });
+      const now = Date.now();
+      for (const row of list.items) {
+        if (!row.trusted || now - row.decided_ms > LATCH_WINDOW_MS) continue;
+        if (dismissedSeqByNode.get(nodeId) === row.seq) break;
+        const det = await api.get<{ decision: Decision }>(`/api/diagnostics/${row.id}`);
+        if (det.decision.trust.trusted && det.decision.fault_hypotheses?.length) {
+          if (!latchedEquipByNode.has(nodeId)) {
+            latchedEquipByNode.set(nodeId, det.decision);
+            render();
+          }
+          break;
+        }
+      }
+    } catch {
+      /* optional UX hydration: ignore network/mock errors */
+    }
+  };
+
   const loadAlerts = async () => {
     try {
       alertsData = (await api.get<{ items: Alert[] }>("/api/alerts", { status: "open" })).items;
@@ -72,6 +117,17 @@ export function mountOverview(root: HTMLElement): () => void {
     const s = store.get();
     const st = s.status;
     replaceChildren(flow, trustPipelineDiagram(st, s.nodes));
+
+    for (const n of s.nodes) {
+      const d = n.latest;
+      if (d && d.outcome === "CHECK_EQUIPMENT" && d.trust.trusted && d.fault_hypotheses?.length) {
+        if (dismissedSeqByNode.get(n.node_id) !== d.seq) {
+          latchedEquipByNode.set(n.node_id, d);
+        }
+      } else if (!hydratedNodes.has(n.node_id)) {
+        void hydrateRecentEquipmentFault(n.node_id);
+      }
+    }
 
     replaceChildren(gw, st
       ? h("dl", { class: "kv inline" },
@@ -101,10 +157,25 @@ export function mountOverview(root: HTMLElement): () => void {
     } else if (!s.nodes.length) {
       replaceChildren(cards, stateBox("empty", "No sensor node has reported yet. Start a node or run a Replay scenario."));
     } else {
-      replaceChildren(cards, ...s.nodes.map((n) => statusCard(n, (node) => {
-        store.set({ selectedNode: node.node_id });
-        location.hash = "#/trends";
-      })));
+      replaceChildren(cards, ...s.nodes.map((n) => {
+        const latched = latchedEquipByNode.get(n.node_id) ?? null;
+        return statusCard(n, (node) => {
+          store.set({ selectedNode: node.node_id });
+          location.hash = "#/trends";
+        }, {
+          latchedEquip: latched,
+          onDismissLatched: latched ? () => {
+            dismissedSeqByNode.set(n.node_id, latched.seq);
+            latchedEquipByNode.delete(n.node_id);
+            render();
+          } : undefined,
+          detailsOpen: openDetailsByNode.has(n.node_id),
+          onToggleDetails: (isOpen) => {
+            if (isOpen) openDetailsByNode.add(n.node_id);
+            else openDetailsByNode.delete(n.node_id);
+          },
+        });
+      }));
     }
 
     replaceChildren(alerts, h("h3", {}, "Open alerts"),

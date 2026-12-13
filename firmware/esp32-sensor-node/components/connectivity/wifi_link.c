@@ -69,6 +69,8 @@ esp_err_t wifi_link_start(const char *ssid, const char *password)
     memset(&wc, 0, sizeof(wc));
     snprintf((char *)wc.sta.ssid, sizeof(wc.sta.ssid), "%s", ssid);
     snprintf((char *)wc.sta.password, sizeof(wc.sta.password), "%s", password ? password : "");
+    wc.sta.scan_method = WIFI_ALL_CHANNEL_SCAN;       /* multi-AP sites: scan all channels */
+    wc.sta.sort_method = WIFI_CONNECT_AP_BY_SIGNAL;   /* pick strongest AP, not ch-1 distant AP */
     wc.sta.threshold.authmode = WIFI_AUTH_WPA2_PSK;   /* refuse open / WEP networks */
     ESP_RETURN_ON_ERROR(esp_wifi_set_mode(WIFI_MODE_STA), TAG, "mode");
     ESP_RETURN_ON_ERROR(esp_wifi_set_config(WIFI_IF_STA, &wc), TAG, "config");

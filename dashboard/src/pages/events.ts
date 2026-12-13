@@ -90,9 +90,13 @@ export function mountEvents(root: HTMLElement): () => void {
       const r = await api.get<{ alert: Alert; decisions: Decision[]; feedback: { verdict: string; technician: string;
         note: string; confirmed_fault_code?: string | null; created_ms: number }[] }>(`/api/alerts/${id}`);
       const a = r.alert;
+      const latestHypDec = [...r.decisions].reverse().find(
+        (dec) => dec.trust?.trusted && dec.fault_hypotheses && dec.fault_hypotheses.length > 0,
+      ) ?? null;
       replaceChildren(alertDetail, h("h3", {}, `Alert #${a.id} · ${a.node_id}`),
         h("p", { class: outcomeClass(a.kind) }, `${OUTCOME_LABEL[a.kind]} · ${a.status} · opened ${fmtDateTime(a.opened_ms)}`),
         h("p", {}, a.last_reason),
+        latestHypDec ? faultHypothesesCard(latestHypDec) : null,
         h("h4", {}, "Technician feedback"),
         r.feedback.length ? h("ul", {}, ...r.feedback.map((f) =>
           h("li", {},

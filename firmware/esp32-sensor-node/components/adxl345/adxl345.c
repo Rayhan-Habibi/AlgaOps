@@ -116,6 +116,14 @@ esp_err_t adxl345_read_fifo(adxl345_handle_t d, int16_t *xyz, uint32_t max,
      * been replaced, so the window is reported as incomplete. */
     *overrun = (src & ADXL345_INT_OVERRUN) != 0;
     uint32_t n = adxl345_fifo_entries(status);
+    if (n == 0) {
+        uint8_t pctl = ADXL345_POWER_CTL_MEASURE;
+        if (rd(d, ADXL345_REG_POWER_CTL, &pctl, 1) == ESP_OK &&
+            (pctl & ADXL345_POWER_CTL_MEASURE) == 0) {
+            ESP_LOGW(TAG, "ADXL345 reset to standby (power blip): reconfiguring");
+            (void)configure(d, d->format);
+        }
+    }
     if (n > max) n = max;
     for (uint32_t i = 0; i < n; i++) {
         uint8_t raw[6];

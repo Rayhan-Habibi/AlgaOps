@@ -76,10 +76,12 @@ describe("faultHypothesesCard", () => {
     expect(el).not.toBeNull();
     const txt = el!.textContent ?? "";
     expect(txt).toContain("Rotor / impeller unbalance");
+    expect(txt).toContain("Pump Impeller / Blower Rotor");
     expect(txt).toContain("ROTOR_IMPELLER");
     expect(txt).toContain("87%");
     expect(txt).toContain("ratio_1x_overall=0.82");
     expect(txt).toContain("not a certified ISO");
     expect(txt).toContain("capped ≤50%");
+    expect(el!.querySelector("[style]")).toBeNull();
   });
 });

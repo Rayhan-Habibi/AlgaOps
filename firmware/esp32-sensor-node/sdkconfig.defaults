@@ -2,6 +2,9 @@
 # with `idf.py menuconfig` and stay in the local, git-ignored sdkconfig.
 CONFIG_IDF_TARGET="esp32"
 
+# 240 MHz keeps the 3-axis 1024-pt spectral FFT well inside the 40 ms ADXL345 FIFO budget.
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+
 # 1 ms tick: 1 kHz CT sampling and 10 ms FIFO polling.
 CONFIG_FREERTOS_HZ=1000
 

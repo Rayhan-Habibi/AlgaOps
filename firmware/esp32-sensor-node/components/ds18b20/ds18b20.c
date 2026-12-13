@@ -113,7 +113,15 @@ esp_err_t ds18b20_read(ds18b20_handle_t d, float *temp_c, ds18b20_data_status_t 
     uint8_t cmd = DS18B20_CMD_READ_SCRATCHPAD;
     ESP_RETURN_ON_ERROR(onewire_bus_write_bytes(d->bus, &cmd, 1), TAG, "READ SCRATCHPAD");
     uint8_t sp[DS18B20_SCRATCHPAD_LEN];
-    ESP_RETURN_ON_ERROR(onewire_bus_read_bytes(d->bus, sp, sizeof(sp)), TAG, "scratchpad");
+    /*
+     * Classic ESP32 RMT RX has 64 hardware symbol words per block and needs
+     * 1 word for the end-of-frame marker (max 63 bit symbols = 7 bytes per
+     * transaction before RMT_LL_EVENT_RX_ERROR truncates the 64th symbol).
+     * Split the 9-byte scratchpad read into 5 + 4 bytes (40 and 32 symbols).
+     */
+    ESP_RETURN_ON_ERROR(onewire_bus_read_bytes(d->bus, sp, 5), TAG, "scratchpad[0..4]");
+    ESP_RETURN_ON_ERROR(onewire_bus_read_bytes(d->bus, sp + 5, DS18B20_SCRATCHPAD_LEN - 5),
+                        TAG, "scratchpad[5..8]");
     int bits = 0;
     float t = 0.0f;
     *status = ds18b20_decode(sp, d->has_previous ? &d->previous_c : NULL, &t, &bits);
